@@ -55,6 +55,10 @@ class AboutFragment : Fragment() {
         // DPCar 0.1.0：捐助名单已删除（旧项目捐赠者名单不适用于本项目）；保留上游开源致谢。
         sb.append("<br/><br/><b>").append(getString(R.string.about_thanks_title)).append("</b><br/>")
         sb.append(getString(R.string.about_thanks_body))
+        // DPCar 0.1.0 合规：交互界面展示 Appropriate Legal Notices（AGPL-3.0、无担保）与许可/源码链接。
+        sb.append("<br/><br/>").append(getString(R.string.about_license_notice))
+        sb.append(" <a href=\"").append(REPO_URL).append("/blob/main/LICENSE\">AGPL-3.0</a>")
+        sb.append(" · <a href=\"").append(REPO_URL).append("/blob/main/THIRD_PARTY_NOTICES.md\">THIRD_PARTY_NOTICES</a>\n")
         contentText.text = fromHtml(sb.toString())
         contentText.movementMethod = android.text.method.LinkMovementMethod.getInstance()
     }

@@ -5,36 +5,25 @@ CarPlay 接收端协议栈 — 来源与授权声明
 
     DiPlay — https://github.com/shihabal3amri/DiPlay
     上游 xcertplay — https://github.com/5415/xcertplay
-    License: GNU General Public License v3.0
+    License: GNU General Public License v3.0（全文见仓库根目录 licenses/GPL-3.0.txt）
 
-QPlay 整体以 GNU AGPL-3.0 发布。GPL-3.0 代码并入 AGPL-3.0 工程是允许的
-（AGPL 是 GPL 的超集），前提是保留原始版权声明与同样以 GPL/AGPL 开放本工程源码。
+DPCar 整体以 GNU AGPL-3.0 发布（上游 QPlay 0.8.4 亦为 AGPL-3.0）。GPL-3.0 代码并入
+AGPL-3.0 工程是允许的（AGPL 是 GPL 的超集），前提是保留原始版权声明与同样以 GPL/AGPL
+开放本工程源码。各移植文件头已注明来源、许可与修改。
 
 引入范围（2026-12-03）：
     airplay/    AirPlay 服务端：RTSP、SRP6a、Pair-Setup/Verify、Tlv8、
                 ChaCha20-Poly1305 控制通道、HID、ScreenStream、AudioStream
-    mfi/        MFi 认证四种后端：本地证书 / CH341 / Linux I2C / 远程签名
+    mfi/        MFi 认证后端：本地证书 / CH341 / Linux I2C / 远程签名
     iap2/       iAP2 报文编解码与会话
     transport/  USB / I2C / 蓝牙承载层
     compat/     兼容层
-    assets/offline-mfi/  配件身份（certificate.p7b + identity.pk8）
 
-关于 assets/offline-mfi/ 的凭据
---------------------------------
-这两个文件不是 QPlay 自己的 MFi 授权，而是 DiPlay 公开发行版 APK 中携带的
-实验性配件身份（上游说明原文：「APK 内含从公开 Carlinkit 固件恢复的实验性配件
-身份，私钥可被提取，未来 iOS 更新后的兼容性未定」）。
+关于 MFi 配件身份（DPCar 0.1.0 已移除）
+----------------------------------------
+原项目曾随包附带一份从公开固件恢复的实验性配件身份（certificate.p7b + identity.pk8）。
+该材料不属于本项目授权范围、对外分发存在法律风险，**DPCar 0.1.0 已从仓库与安装包中删除
+assets/offline-mfi/**。需要本地证书认证时，请自备合法取得的配件身份放到
+应用私有目录/构建期注入，本仓库不再分发任何证书或私钥。
 
-    subject = C=US, O=Apple Inc., OU=Apple Accessories, CN=IPA_24ACBB48...
-    issuer  = Apple Accessories Certification Authority - 00000002
-    有效期  = 2018-06-13 ~ 2049-12-31
-
-用途定位：个人自用、改装车机实验。对外分发或商用存在法律风险，且 iOS 大版本
-调整 CarPlay 握手流程后可能需要跟随上游更新协议栈。
-
-实现说明
---------
-MFi 认证协处理器做的事情本质是 sign(P-256 私钥, 32 字节 digest)。私钥能被软件
-加载时，纯软件与硬件芯片在协议层完全等价 —— 见 mfi/LocalMfiAuthenticationClient.kt：
-用 NONEwithECDSA 对 iPhone 下发的 digest 签名，再 DER→raw 转换。CarMore / CarUp /
-CarMade 那类纯 APK 实现 CarPlay，用的也是同一条路径。
+CarPlay 为开源协议实现，未使用 Apple MFi 认证硬件；使用风险自负。

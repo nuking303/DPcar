@@ -129,7 +129,7 @@ object CarPlayDiagnostics {
             else -> Item(
                 "MFi 认证", Status.MISSING,
                 "软件认证器不可用（${soft.detail}），也没有任何物理认证芯片",
-                "确认 assets/offline-mfi/ 下的 certificate.p7b 与 identity.pk8 存在且配对",
+                "DPCar 0.1.0 起不再随包分发离线 MFi 身份；如需本地证书认证请自行提供合法身份（见 CARPLAY-STACK-NOTICE.txt）",
             )
         }
     }

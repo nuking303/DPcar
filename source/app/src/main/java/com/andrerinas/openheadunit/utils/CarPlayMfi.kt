@@ -15,18 +15,13 @@ import java.io.File
  * （一颗只存了私钥的签名芯片）完成 —— 但芯片做的运算只是 `sign(privkey, digest)`，
  * **私钥一旦被提取出来，纯软件完全等价**。
  *
- * 这正是 CarMore / CarUp / CarMade 那些 9 MB 纯 APK 能做无线 CarPlay 的全部秘密：
- * APK 里塞一套从 Carlinkit 硬件盒子恢复出来的配件身份（certificate.p7b + identity.pk8），
- * 然后用 `NONEwithECDSA` 自己签名。这套实现来自 DiPlay / xcertplay（GPL-3.0）。
+ * DPCar 0.1.0 合规清理：原随包分发的 assets/offline-mfi/（certificate.p7b + identity.pk8）
+ * 已从仓库与安装包移除（第三方配件身份，不允许随本项目再分发）。本类保留加载逻辑，
+ * 缺少资产时 [prepare] 返回 ready=false，不崩溃；需要时由用户在本机自行提供合法身份。
  *
  * ## 凭据从哪来
  *
- * `assets/offline-mfi/`：
- *   - `certificate.p7b`  607 B  PKCS#7 SignedData，内含一张 Apple 配件证书
- *                                （subject: O=Apple Inc., OU=Apple Accessories,
- *                                 CN=IPA_24ACBB48…, 有效期至 2049-12-31）
- *   - `identity.pk8`      67 B  PKCS#8 P-256 私钥（与上面证书配对）
- *
+ * 安装包 assets/offline-mfi/（当前不随包）：
  * 首次使用时复制到 `noBackupFilesDir/offline-mfi/`（不进云备份），加载时自检
  * 「私钥与证书必须匹配、曲线必须是 secp256r1」，任何一项不符宁可失败也不硬跑。
  *

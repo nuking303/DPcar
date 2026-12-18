@@ -22,41 +22,19 @@ import java.io.InputStream;
  * 引用数上限拆分决定，本工程实测在 classes2.dex——都先于注入 dex，遮蔽成立）。
  * SDK 其余字节码不动。
  *
- * <p><b>行为</b>：资源 id 解析不到时回退 app assets 的 {@code ic_ucar_default.png}；
- * 两条路都失败则返回 null（与修复前运行时实际表现一致——原来 setProductIcon 因 NPE
- * 根本没执行到，下游本就容忍 null）。R8 不认识注入 dex 的运行期引用，见
+ * <p><b>行为</b>：资源 id 解析不到时返回 null（原回退图标 {@code ic_ucar_default.png} 为第三方 SDK 资源，
+ * DPCar 0.1.0 合规清理已移除，下游本就容忍 null）。R8 不认识注入 dex 的运行期引用，见
  * proguard-project.txt 的 -keep 规则。
  */
 public class BitmapUtil {
-    /** 回退图标：宿主 app assets 中的文件名（app/src/main/assets/）。 */
-    private static final String FALLBACK_ASSET = "ic_ucar_default.png";
-
     public static byte[] decodeResource(Context context, int id) {
-        Bitmap bitmap = null;
+        Bitmap bitmap;
         try {
             bitmap = BitmapFactory.decodeResource(context.getResources(), id);
         } catch (Throwable ignored) {
-            bitmap = null;
-        }
-        if (bitmap == null) {
-            InputStream in = null;
-            try {
-                in = context.getAssets().open(FALLBACK_ASSET);
-                bitmap = BitmapFactory.decodeStream(in);
-            } catch (Throwable ignored) {
-                bitmap = null;
-            } finally {
-                if (in != null) {
-                    try {
-                        in.close();
-                    } catch (Exception ignored) {
-                    }
-                }
-            }
-        }
-        if (bitmap == null) {
             return null;
         }
+        if (bitmap == null) return null;
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream);
         bitmap.recycle();
