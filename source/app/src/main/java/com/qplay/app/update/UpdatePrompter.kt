@@ -14,7 +14,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  * 会话中不弹提示、回到应用 UI 再弹 —— 门禁由调用方（SettingsFragment）先行把关。
  * 对话框文案必须说明「安装后需重新打开应用」（静默装与系统界面装都会结束本进程）。
  *
- * 0.7.14：发现新版本对话框改双二维码（GitHub / Gitee 固定 releases 链接）——
+ * DPCar 0.1.0：发现新版本对话框为单个 GitHub 下载页二维码（nuking303/DPcar/releases）——
  * 多数车机浏览器/下载器不可用，手机扫码拿 APK、U 盘或 ADB 装回车机才是主路径；
  * 车机网络好时仍保留「下载并安装」按钮直接下。
  */
@@ -24,7 +24,7 @@ object UpdatePrompter {
     const val GITHUB_RELEASES_URL = "https://github.com/nuking303/DPcar/releases"
 
     /**
-     * 发现新版本对话框：双二维码（GitHub / Gitee）+ 各自固定链接 +「下载并安装」/「稍后」。
+     * 发现新版本对话框：GitHub 下载页二维码 +「下载并安装」/「稍后」。
      */
     fun showAvailableDialog(
         context: Context,

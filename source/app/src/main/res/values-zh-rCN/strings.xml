@@ -1085,9 +1085,7 @@
     <!-- 0.7.14 双二维码对话框（布局里无法带 format 参数，用无参版本） -->
     <string name="update_qr_message">手机扫码打开下载页下载 APK，拷到 U 盘或用 ADB 装回车机；车机网络好也可直接点「下载并安装」（安装中应用会关闭，装好重新打开即可）。</string>
     <string name="update_qr_github_label">GitHub 下载页</string>
-    <string name="update_qr_gitee_label">Gitee 下载页</string>
     <string name="update_qr_github_url">github.com/nuking303/DPcar/releases</string>
-    <string name="update_qr_gitee_url">github.com/nuking303/DPcar/releases</string>
     <string name="update_download">下载并安装</string>
     <string name="update_later">稍后</string>
     <string name="update_release_page">Release 页面</string>
@@ -1112,13 +1110,10 @@
     <string name="update_preparing">正在校验已下载的安装包…</string>
     <string name="about_intro">把小米 CarWith、OPPO Car+、vivo Jovi InCar 等 ICCOA CarLink 手机无线投屏到车机，手机端无需安装任何应用。</string>
     <string name="about_repo_link">DPcar 仓库与下载</string>
-    <string name="about_mirror_link">Gitee 镜像（国内）</string>
 
     <!-- 0.5.0：改名 DPcar + 致谢与捐助名单 -->
     <string name="about_thanks_title">致谢</string>
-    <string name="about_thanks_body">本应用站在许多人的肩膀上。&lt;br/&gt;参考与借用的开源项目：&lt;br/&gt;&lt;b&gt;Headunit Revived&lt;/b&gt;（andrerinas）——本 fork 的上游；&lt;br/&gt;&lt;b&gt;wheelplay&lt;/b&gt;（fython，GPL-3.0）——CarPlay / AirPlay 协议栈；&lt;br/&gt;&lt;b&gt;DiPlay&lt;/b&gt;——CarPlay / MFi 参考实现；&lt;br/&gt;&lt;b&gt;xcertplay 5415&lt;/b&gt;——CarPlay 运行时移植；&lt;br/&gt;&lt;b&gt;BYDMate&lt;/b&gt;（AndyShaman）——比亚迪 HUD 参考。&lt;br/&gt;&lt;br/&gt;SDK 与基础库：ICCOA CarLink SDK（小米 CarWith）、百度 CarLife SDK、BouncyCastle、jMDNS、EasyLogger、AndroidX 与 Material Components。&lt;br/&gt;&lt;br/&gt;CarPlay 由开源实现提供，未使用 Apple MFi 认证硬件，使用风险自负。</string>
-    <string name="about_donors_title">捐助名单</string>
-    <string name="about_donors_body">每一笔捐赠，捐助者的名字都会刻在这里。<br/><br/>- 姜健（2026-12-09）<br/>- 2024（2026-12-11）##DONORS##</string>
+    <string name="about_thanks_body">本应用站在许多人的肩膀上。&lt;br/&gt;参考与借用的开源项目：&lt;br/&gt;&lt;b&gt;QPlay&lt;/b&gt;（deku772）；&lt;br/&gt;&lt;b&gt;Headunit Revived&lt;/b&gt;（andrerinas）；&lt;br/&gt;&lt;b&gt;wheelplay&lt;/b&gt;（fython，GPL-3.0）——CarPlay / AirPlay 协议栈；&lt;br/&gt;&lt;b&gt;DiPlay&lt;/b&gt;——CarPlay / MFi 参考实现；&lt;br/&gt;&lt;b&gt;xcertplay 5415&lt;/b&gt;——CarPlay 运行时移植；&lt;br/&gt;&lt;b&gt;BYDMate&lt;/b&gt;（AndyShaman）——比亚迪 HUD 参考。&lt;br/&gt;&lt;br/&gt;SDK 与基础库：ICCOA CarLink SDK（小米 CarWith）、百度 CarLife SDK、BouncyCastle、jMDNS、EasyLogger、AndroidX 与 Material Components。&lt;br/&gt;&lt;br/&gt;CarPlay 由开源实现提供，未使用 Apple MFi 认证硬件，使用风险自负。</string>
 
     <!-- 0.3.10：设置 → 信息 → 查看设备信息 -->
     <string name="device_info">查看设备信息</string>

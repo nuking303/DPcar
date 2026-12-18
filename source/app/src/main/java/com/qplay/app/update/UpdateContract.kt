@@ -8,9 +8,9 @@ package com.qplay.app.update
  * @property versionName 原始 versionName（已剥 v 前缀；可能带 -preview 等后缀，
  *   比较时归一化，见 [VersionComparator]）
  * @property apkUrl https 直链，形如
- *   `https://gitee.com/guo-zhc/MiAuto/releases/download/v0.1.10.1/MiAuto-0.1.10.1.apk`
- * @property sha256Url raw 校验文件链接，形如
- *   `https://gitee.com/guo-zhc/MiAuto/raw/master/releases/MiAuto-0.1.10.1.apk.sha256`
+ *   `https://github.com/nuking303/DPcar/releases/download/v0.1.0/DPcar-0.1.0.apk`
+ * @property sha256Url 校验文件链接，形如
+ *   `https://github.com/nuking303/DPcar/releases/download/v0.1.0/DPcar-0.1.0.apk.sha256`
  */
 data class RemoteRelease(
     val versionName: String,

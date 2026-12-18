@@ -523,9 +523,7 @@
     <!-- 0.7.14 dual-QR dialog (layout cannot take format args; use the no-arg variant). -->
     <string name="update_qr_message">Scan a QR code with your phone to open the download page and get the APK, then install it on the car via USB drive or ADB. If the car has good network, tap Download and install directly (the app closes during installation — just open it again afterwards).</string>
     <string name="update_qr_github_label">GitHub releases</string>
-    <string name="update_qr_gitee_label">Gitee releases</string>
     <string name="update_qr_github_url">github.com/nuking303/DPcar/releases</string>
-    <string name="update_qr_gitee_url">github.com/nuking303/DPcar/releases</string>
     <string name="update_download">Download and install</string>
     <string name="update_later">Later</string>
     <string name="update_release_page">Release page</string>
@@ -1156,13 +1154,10 @@
     <string name="update_preparing">Verifying the package already downloaded…</string>
     <string name="about_intro">Mirror Xiaomi CarWith, OPPO Car+, vivo Jovi InCar and other ICCOA CarLink phones to the head unit. Nothing needs to be installed on the phone.</string>
     <string name="about_repo_link">DPcar repository and releases</string>
-    <string name="about_mirror_link">Gitee mirror (China)</string>
 
     <!-- 0.5.0: rename to DPcar + credits and donation wall -->
     <string name="about_thanks_title">Credits</string>
-    <string name="about_thanks_body">This app stands on other people\'s work.&lt;br/&gt;Open-source projects:&lt;br/&gt;&lt;b&gt;Headunit Revived&lt;/b&gt; (andrerinas) - the upstream this fork grew from;&lt;br/&gt;&lt;b&gt;wheelplay&lt;/b&gt; (fython, GPL-3.0) - the CarPlay / AirPlay stack;&lt;br/&gt;&lt;b&gt;DiPlay&lt;/b&gt; - CarPlay / MFi reference implementation;&lt;br/&gt;&lt;b&gt;xcertplay 5415&lt;/b&gt; - CarPlay runtime port;&lt;br/&gt;&lt;b&gt;BYDMate&lt;/b&gt; (AndyShaman) - BYD HUD reference.&lt;br/&gt;&lt;br/&gt;SDKs and libraries: ICCOA CarLink SDK (Xiaomi CarWith), Baidu CarLife SDK, BouncyCastle, jMDNS, EasyLogger, AndroidX and Material Components.&lt;br/&gt;&lt;br/&gt;CarPlay is provided by an open-source implementation. It does not use Apple MFi certified hardware; use it at your own risk.</string>
-    <string name="about_donors_title">Donation wall</string>
-    <string name="about_donors_body">Every donor\'s name will be engraved here.<br/><br/>- 姜健 (2026-12-09)<br/>- 2024 (2026-12-11)##DONORS##</string>
+    <string name="about_thanks_body">This app stands on other people\'s work.&lt;br/&gt;Open-source projects drawn on:&lt;br/&gt;&lt;b&gt;QPlay&lt;/b&gt; (deku772);&lt;br/&gt;&lt;b&gt;Headunit Revived&lt;/b&gt; (andrerinas);&lt;br/&gt;&lt;b&gt;wheelplay&lt;/b&gt; (fython, GPL-3.0) - the CarPlay / AirPlay stack;&lt;br/&gt;&lt;b&gt;DiPlay&lt;/b&gt; - CarPlay / MFi reference implementation;&lt;br/&gt;&lt;b&gt;xcertplay 5415&lt;/b&gt; - CarPlay runtime port;&lt;br/&gt;&lt;b&gt;BYDMate&lt;/b&gt; (AndyShaman) - BYD HUD reference.&lt;br/&gt;&lt;br/&gt;SDKs and libraries: ICCOA CarLink SDK (Xiaomi CarWith), Baidu CarLife SDK, BouncyCastle, jMDNS, EasyLogger, AndroidX and Material Components.&lt;br/&gt;&lt;br/&gt;CarPlay is provided by an open-source implementation. It does not use Apple MFi certified hardware; use it at your own risk.</string>
 
     <!-- 0.3.10: view device info from Settings -> Info -->
     <string name="device_info">Device info</string>

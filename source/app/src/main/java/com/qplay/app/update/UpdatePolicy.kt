@@ -33,9 +33,9 @@ class UpdatePolicy(private val localVersionName: String) {
     }
 
     /**
-     * apkUrl / sha256Url 必须 https 且 host 以 `gitee.com` 结尾。
+     * apkUrl / sha256Url 必须 https 且 host 属于信任域（GitHub 及其资产 CDN；gitee.com 仅作旧配置兼容）。
      *
-     * 数据源只从 Gitee 取件，非信任域一律按 InvalidSource 处理。
+     * 数据源只从 GitHub Releases（nuking303/DPcar）取件，非信任域一律按 InvalidSource 处理。
      * 两个 URL 都会被 HttpURLConnection 直连，所以在策略边界统一校验。
      */
     fun isTrustedUrl(url: String): Boolean {

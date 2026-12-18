@@ -10,8 +10,8 @@ class UpdatePolicyTest {
 
     private fun release(
         version: String,
-        apkUrl: String = "https://gitee.com/guo-zhc/MiAuto/releases/download/v$version/MiAuto-$version.apk",
-        sha256Url: String = "https://gitee.com/guo-zhc/MiAuto/raw/master/releases/MiAuto-$version.apk.sha256"
+        apkUrl: String = "https://github.com/nuking303/DPcar/releases/download/v$version/DPcar-$version.apk",
+        sha256Url: String = "https://github.com/nuking303/DPcar/releases/download/v$version/DPcar-$version.apk.sha256"
     ) = RemoteRelease(version, apkUrl, sha256Url)
 
     private fun UpdateDecision.isAvailable() = this is UpdateDecision.UpdateAvailable
@@ -76,7 +76,7 @@ class UpdatePolicyTest {
     // #10 远端 versionName 含前导 v → 先剥前缀再比
     @Test
     fun `remote leading v is stripped before compare`() {
-        val r = release("v0.1.11").copy(apkUrl = "https://gitee.com/guo-zhc/MiAuto/releases/download/v0.1.11/MiAuto-0.1.11.apk")
+        val r = release("v0.1.11").copy(apkUrl = "https://github.com/nuking303/DPcar/releases/download/v0.1.11/DPcar-0.1.11.apk")
         assertTrue(UpdatePolicy("0.1.10.2").decide(r).isAvailable())
         assertTrue(UpdatePolicy("0.1.11").decide(r) is UpdateDecision.UpToDate)
     }
@@ -85,14 +85,24 @@ class UpdatePolicyTest {
     @Test
     fun `untrusted apk url is invalid source`() {
         val policy = UpdatePolicy("0.1.10.2")
-        val http = release("0.1.11").copy(apkUrl = "http://gitee.com/guo-zhc/MiAuto/releases/download/v0.1.11/MiAuto-0.1.11.apk")
+        val http = release("0.1.11").copy(apkUrl = "http://github.com/nuking303/DPcar/releases/download/v0.1.11/DPcar-0.1.11.apk")
         val evil = release("0.1.11").copy(apkUrl = "https://evil.example.com/MiAuto-0.1.11.apk")
-        val lookalike = release("0.1.11").copy(apkUrl = "https://gitee.com.evil.com/MiAuto-0.1.11.apk")
+        val lookalike = release("0.1.11").copy(apkUrl = "https://github.com.evil.com/DPcar-0.1.11.apk")
         assertTrue(policy.decide(http) is UpdateDecision.InvalidSource)
         assertTrue(policy.decide(evil) is UpdateDecision.InvalidSource)
         assertTrue(policy.decide(lookalike) is UpdateDecision.InvalidSource)
     }
 
+    @Test
+    fun `github release and asset hosts are trusted`() {
+        val policy = UpdatePolicy("0.1.10.2")
+        val r = release("0.1.11")
+        assertTrue(policy.isTrustedUrl(r.apkUrl))
+        assertTrue(policy.isTrustedUrl("https://objects.githubusercontent.com/github-production-release-asset/x.apk"))
+        assertTrue(policy.isTrustedUrl("https://raw.githubusercontent.com/nuking303/DPcar/main/README.md"))
+    }
+
+    // gitee 仅作旧配置兼容保留
     @Test
     fun `gitee subdomain is trusted`() {
         val policy = UpdatePolicy("0.1.10.2")
@@ -104,7 +114,7 @@ class UpdatePolicyTest {
     @Test
     fun `untrusted sha256 url is invalid source`() {
         val policy = UpdatePolicy("0.1.10.2")
-        val http = release("0.1.11").copy(sha256Url = "http://gitee.com/guo-zhc/MiAuto/raw/master/releases/MiAuto-0.1.11.apk.sha256")
+        val http = release("0.1.11").copy(sha256Url = "http://github.com/nuking303/DPcar/releases/download/v0.1.11/DPcar-0.1.11.apk.sha256")
         val evil = release("0.1.11").copy(sha256Url = "https://evil.example.com/x.sha256")
         val blank = release("0.1.11").copy(sha256Url = "")
         assertTrue(policy.decide(http) is UpdateDecision.InvalidSource)

@@ -17,11 +17,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - 触发点：**冷启动后台延迟触发**（调用方在 App.onCreate 里排，避开启动关键路径）
  *   + 设置页「检查更新」手动按钮（先手动、后自动，灰度节奏）。
  * - **in-flight 守卫**：同一时刻最多一次检测、一次下载（手动按钮在检测中显示进行中状态）。
- * - 总开关：`Settings.Global` `miauto_update_check`（**0.7.14 起默认开**，置 "0" 才关），
- *   数据源开关 `miauto_update_source`（`html`|`api`，默认 `html`）——
+ * - 总开关：`Settings.Global` `miauto_update_check`（**0.7.14 起默认开**，置 "0" 才关）——
  *   **每次现读**（工程铁律：只在启动时读一次会导致「连着手机改开关永不生效」）。
- * - 节流：自动检测固定 ≥24h 一次；**失败不重试不退避**（0.7.14 用户决策：网络差的车机
- *   连 Gitee 都拉不动，退避只会把下次检测推得越来越远，第二天再试即可）。
+ * - 数据源：DPCar 0.1.0 起固定为 GitHub Releases（仓库 `nuking303/DPcar`，[GitHubReleaseSource]）。
+ * - 节流：自动检测固定 ≥24h 一次；**失败不重试不退避**（网络差的车机拉不动更新源时，
+ *   退避只会把下次检测推得越来越远，第二天再试即可）。
  * - 会话门禁：**提示与安装都受 §5.6 硬门禁** —— 是否「会话中」只认
  *   [com.qplay.app.IccoaManager.isCastActive()]，本类不自行推断。
  */
@@ -29,12 +29,6 @@ object UpdateChecker {
 
     /** 总开关（`Settings.Global`，0.7.14 起默认开；显式置 "0" 才关）。 */
     const val KEY_ENABLE = "miauto_update_check"
-
-    /** 数据源开关（`Settings.Global`：`html` 默认 / `api` 兜底）。 */
-    const val KEY_SOURCE = "miauto_update_source"
-
-    const val SOURCE_HTML = "html"
-    const val SOURCE_API = "api"
 
     private const val PREFS_NAME = "miauto_update_state"
     private const val KEY_LAST_CHECK_TS = "last_check_ts"
@@ -90,16 +84,6 @@ object UpdateChecker {
             Settings.Global.getString(context.contentResolver, KEY_ENABLE) != "0"
         } catch (_: Exception) {
             false
-        }
-    }
-
-    /** 数据源每次现读：`api` 走 API 兜底，其余（含 null）走网页。 */
-    fun sourceName(context: Context): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1) return SOURCE_HTML
-        return try {
-            Settings.Global.getString(context.contentResolver, KEY_SOURCE) ?: SOURCE_HTML
-        } catch (_: Exception) {
-            SOURCE_HTML
         }
     }
 
@@ -162,7 +146,7 @@ object UpdateChecker {
             // 固定 24h 节流；失败不退避（第二天照常再试，见类注释）。
             if (System.currentTimeMillis() - last < AUTO_INTERVAL_MS) return
         }
-        AppLog.i("更新检测：冷启动自动检测触发（数据源=${sourceName(appCtx)}）")
+        AppLog.i("更新检测：冷启动自动检测触发（数据源=GitHub Releases nuking303/DPcar）")
         check(appCtx, manual = false) { decision ->
             if (decision is UpdateDecision.UpdateAvailable) {
                 AppLog.i("更新检测：发现新版本 ${decision.release.versionName}，设置页红点已置位")
