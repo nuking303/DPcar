@@ -512,7 +512,7 @@
 
     <!-- Update check (com.qplay.app.update) -->
     <string name="check_update">Check for updates</string>
-    <string name="check_update_desc">Latest release on Gitee</string>
+    <string name="check_update_desc">Latest release on GitHub</string>
     <string name="update_available_value">New version %1$s</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_up_to_date">DPcar is up to date</string>

@@ -33,7 +33,7 @@ class UpdatePolicy(private val localVersionName: String) {
     }
 
     /**
-     * apkUrl / sha256Url 必须 https 且 host 属于信任域（GitHub 及其资产 CDN；gitee.com 仅作旧配置兼容）。
+     * apkUrl / sha256Url 必须 https 且 host 属于信任域（GitHub 及其资产 CDN）。
      *
      * 数据源只从 GitHub Releases（nuking303/DPcar）取件，非信任域一律按 InvalidSource 处理。
      * 两个 URL 都会被 HttpURLConnection 直连，所以在策略边界统一校验。
@@ -46,8 +46,8 @@ class UpdatePolicy(private val localVersionName: String) {
         }
         if (parsed.protocol != "https") return false
         val host = (parsed.host ?: return false).lowercase()
-        // DPCar 0.1.0：发布源改为 GitHub 仓库 nuking303/DPcar；Gitee 旧源保留白名单以兼容旧配置。
+        // DPCar 0.1.0：发布源为 GitHub 仓库 nuking303/DPcar Releases，只信任 GitHub 及其资产域名。
         return host == "github.com" || host == "objects.githubusercontent.com" ||
-            host == "raw.githubusercontent.com" || host == "gitee.com" || host.endsWith(".gitee.com")
+            host == "raw.githubusercontent.com"
     }
 }

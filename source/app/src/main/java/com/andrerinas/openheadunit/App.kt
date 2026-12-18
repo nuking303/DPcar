@@ -124,7 +124,7 @@ class App : com.qplay.hicar.HiCarApp() {
         }
 
         // 在线更新：冷启动后台延迟检测（避开启动关键路径）。0.7.14 起默认开启：
-        // 每天静默检测一次（Gitee 源），发现新版本只亮设置页红点，不弹窗不下载；
+        // 每天静默检测一次（GitHub Releases 源），发现新版本只亮设置页红点，不弹窗不下载；
         // 检测失败不重试（第二天再试）。总开关 miauto_update_check 置 "0" 才关。
         // 会话中不提示，只在设置页入口留红点（com.qplay.app.update）。
         Handler(Looper.getMainLooper()).postDelayed({

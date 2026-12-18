@@ -52,10 +52,10 @@ class VersionComparatorTest {
     @Test
     fun `max picks highest valid release`() {
         val releases = listOf(
-            RemoteRelease("0.1.9", "https://gitee.com/x/a.apk", "https://gitee.com/x/a.sha256"),
-            RemoteRelease("0.1.11-preview", "https://gitee.com/x/b.apk", "https://gitee.com/x/b.sha256"),
-            RemoteRelease("0.1.10.1", "https://gitee.com/x/c.apk", "https://gitee.com/x/c.sha256"),
-            RemoteRelease("0.1.bad", "https://gitee.com/x/d.apk", "https://gitee.com/x/d.sha256"),
+            RemoteRelease("0.1.9", "https://github.com/x/a.apk", "https://github.com/x/a.sha256"),
+            RemoteRelease("0.1.11-preview", "https://github.com/x/b.apk", "https://github.com/x/b.sha256"),
+            RemoteRelease("0.1.10.1", "https://github.com/x/c.apk", "https://github.com/x/c.sha256"),
+            RemoteRelease("0.1.bad", "https://github.com/x/d.apk", "https://github.com/x/d.sha256"),
         )
         assertEquals("0.1.11-preview", VersionComparator.max(releases)?.versionName)
     }

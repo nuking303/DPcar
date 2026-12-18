@@ -81,7 +81,7 @@ class UpdatePolicyTest {
         assertTrue(UpdatePolicy("0.1.11").decide(r) is UpdateDecision.UpToDate)
     }
 
-    // URL 注入防护：非 https / 非 gitee.com → InvalidSource
+    // URL 注入防护：非 https / 非信任域 → InvalidSource
     @Test
     fun `untrusted apk url is invalid source`() {
         val policy = UpdatePolicy("0.1.10.2")
@@ -102,12 +102,11 @@ class UpdatePolicyTest {
         assertTrue(policy.isTrustedUrl("https://raw.githubusercontent.com/nuking303/DPcar/main/README.md"))
     }
 
-    // gitee 仅作旧配置兼容保留
     @Test
-    fun `gitee subdomain is trusted`() {
+    fun `legacy gitee hosts are no longer trusted`() {
         val policy = UpdatePolicy("0.1.10.2")
-        val r = release("0.1.11").copy(apkUrl = "https://foruda.gitee.com/attach_file/x.apk")
-        assertTrue(policy.isTrustedUrl(r.apkUrl))
+        assertTrue(!policy.isTrustedUrl("https://gitee.com/deku772/QPlay/raw/master/releases/x.apk"))
+        assertTrue(!policy.isTrustedUrl("https://foruda.gitee.com/attach_file/x.apk"))
     }
 
     // sha256Url 与 apkUrl 同边界校验：两个 URL 最终都会被 HttpURLConnection 直连

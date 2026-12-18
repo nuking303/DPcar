@@ -3,7 +3,7 @@ package com.qplay.app.update
 /**
  * versionName 分段数值比较（纯函数，单测门禁）。
  *
- * **不使用 versionCode 做客户端判定**：Gitee 网页与 API 都不提供结构化 versionCode
+ * **不使用 versionCode 做客户端判定**：更新源（GitHub Releases）以 versionName / tag 为准，不依赖 versionCode
  * （release 正文里的 "versionCode 20" 只是人类文本），故按 versionName 归一化后逐段数值比较：
  *
  *  1. 剥前导 `v`（tag 形如 `v0.1.10.1`）；
