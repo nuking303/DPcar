@@ -135,8 +135,7 @@ android {
         into("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
     }
 
-    // DPCar 0.1.0 合规清理：真实 HiCar 身份文件不再随仓库/安装包分发（OpenHC 约定「不随源码发布」）。
-    // 若本地存在该文件（自备，见 third_party/openhc/README.md）仍做校验；不存在则跳过，运行期按「缺少身份」提示。
+    // DPCar 0.1.0：身份文件缺失时跳过校验（允许无身份构建，运行期按「缺少身份」提示）；存在时做格式校验。
     val validateIdentityJson = tasks.register("validateIdentityJson") {
         val identityFile = file("src/main/assets/openhc-identity.json")
         doLast {

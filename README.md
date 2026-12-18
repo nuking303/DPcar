@@ -10,8 +10,8 @@
 
 > 本项目是开源项目 **QPlay 0.8.4**（deku772，<https://github.com/deku772/QPlay>，AGPL-3.0）的修改版（fork of QPlay），
 > 在 QPlay 基础上改为 DPCar 0.1.0：重新设计整套界面（方案 A+ 浅色 Bento 卡片）、更换品牌与包名 `com.dpcar.app`、
-> 去掉赞赏码/QQ 群/公众号/首页更新检测按钮，并把检查更新指向本仓库 Releases；同时清理了不可再分发的第三方二进制与凭据
-> （详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) §4）。**改代码前先看 [`docs/技术档案.md`](docs/技术档案.md)**。
+> 去掉赞赏码/QQ 群/公众号/首页更新检测按钮，并把检查更新指向本仓库 Releases；同时清理了旧发布/推广文档与旧启动图残留
+> （第三方二进制与凭据按 QPlay 打包方式保留，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。**改代码前先看 [`docs/技术档案.md`](docs/技术档案.md)**。
 
 ## 主要功能
 
@@ -27,7 +27,7 @@
 source/                 Android 工程（Gradle / Kotlin DSL）
   app/                  主模块（UI、ICCOA/HiCar/CarLife/CarPlay 接入）
   contract/             投屏契约模块
-  app/libs/             仅保留可再分发的预置库（carlife-protobuf.jar）；专有 SDK 不入库（见下）
+  app/libs/             预置库（carlife-protobuf.jar、galaxy_lite.jar 等）；icar-sdk.dex 不入库（构建时本地注入）
   app/stubs/            ICCOA SDK 编译期存根
 third_party/openhc/     OpenHC（HiCar 协议核心与平台层，以 composite build 引入）
 docs/                   技术档案与各专题说明
@@ -49,14 +49,11 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 
 产物：`source/app/build/outputs/apk/github/release/DPcar-0.1.0.apk`。若 `source/app/libs/icar-sdk.dex` 存在，构建脚本会把它注入 `classesN.dex` 并按 `key.properties` 重签。
 
-### 不随仓库分发的组件（合规说明）
+### 组件与许可说明
 
-以下内容因授权原因**不在仓库中**，仓库直接构建即可成功，但对应功能会禁用或提示缺少，需要时请自备并自行确认授权：
-
-- `source/app/libs/icar-sdk.dex`：ICCOA CarLink 车机端 SDK（专有）。自行私有构建 CarLink/CarWith 支持时，把合法取得的该文件放到 `source/app/libs/`（`*.dex` 已被忽略，勿提交）。
-- `assets/offline-mfi/`：Apple MFi 配件身份（CarPlay 本地证书认证用，对外分发有法律风险），已移除。
-- `assets/openhc-identity.json`：真实 HiCar 连接参数；OpenHC 约定不随源码发布，可放到构建机并通过 `local.properties` 的 `openhc.identity.dir` 注入（见 `third_party/openhc/README.md`）。
-- `assets/byd-hud-icons/`（BYDMate，PolyForm Noncommercial 1.0.0）与厂商原生库 `libovmsink.so` / `libusbio.so` 等已删除；完整列表见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) §4。
+- 与上游 QPlay 的打包方式一致：`source/app/libs/icar-sdk.dex`（ICCOA CarLink 专有 SDK）**不在 git 仓库**（`*.dex` 被忽略），若构建机 `source/app/libs/` 下存在该文件则注入 `classesN.dex` 并重签；仓库直接构建也能成功（无 CarWith 支持）。
+- `assets/offline-mfi/`（CarPlay 本地证书认证身份）、`assets/openhc-identity.json`（HiCar 连接参数）、厂商原生库 `libovmsink.so` / `libusbio.so`、`assets/byd-hud-icons/`（BYDMate，PolyForm Noncommercial 1.0.0）、Baidu CarLife 资源与预置 jar 均按上游方式保留，用于对应功能。
+- 各组件许可与来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；MFi 身份与厂商 SDK 授权风险提示见该文件 §2 与 `CARPLAY-STACK-NOTICE.txt`。
 
 ### 签名说明
 
