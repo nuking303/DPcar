@@ -152,11 +152,20 @@ class SettingsAdapter : ListAdapter<SettingItem, RecyclerView.ViewHolder>(Settin
         private val settingValue: TextView = itemView.findViewById(R.id.settingValue)
         private val settingDescription: TextView = itemView.findViewById(R.id.settingDescription)
         private val settingBadge: View = itemView.findViewById(R.id.settingBadge)
+        private val settingChevron: TextView = itemView.findViewById(R.id.settingChevron)
 
         fun bind(setting: SettingItem.SettingEntry) {
             if (setting.nameOverride != null) settingName.text = setting.nameOverride
             else settingName.setText(setting.nameResId)
-            settingValue.text = setting.value
+            // 预览 A+ 版式：有值时值胶囊内自带箭头；无值（说明型入口）时隐藏值胶囊，右侧显示 46dp 箭头瓦片。
+            if (setting.value.isEmpty()) {
+                settingValue.visibility = View.GONE
+                settingChevron.visibility = View.VISIBLE
+            } else {
+                settingValue.visibility = View.VISIBLE
+                settingChevron.visibility = View.GONE
+                settingValue.text = setting.value
+            }
             if (setting.descriptionResId != null) {
                 settingDescription.setText(setting.descriptionResId)
                 settingDescription.visibility = View.VISIBLE

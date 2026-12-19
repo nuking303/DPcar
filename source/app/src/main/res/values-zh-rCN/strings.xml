@@ -671,7 +671,7 @@
 
     <!-- Settings tabs, search, connection mode, onboarding -->
     <string name="settings_tab_basic">基本</string>
-    <string name="settings_tab_advanced">高端</string>
+    <string name="settings_tab_advanced">高级</string>
     <string name="settings_search_hint">搜索设置</string>
     <string name="connection_mode">连接方式</string>
     <string name="connection_kind_usb_cable">USB 线 (直连)</string>
@@ -734,7 +734,7 @@
     <string name="onb_connection_self_detail">自主模式在本设备上运行 Android Auto，不需连接手机。</string>
     <string name="connection_kind_all">全部</string>
     <string name="onb_connection_all_detail">同时显示 USB 与 WiFi 设置。</string>
-    <string name="onb_connection_warning">选择连接类型会在基本与高端模式中隐藏不适用的设置。若要再次显示，稍后在连接设置中选择其他模式。</string>
+    <string name="onb_connection_warning">选择连接类型会在基本与高级模式中隐藏不适用的设置。若要再次显示，稍后在连接设置中选择其他模式。</string>
     <string name="resolution_recommended_format">%1$s（建议）</string>
     <string name="resolution_high_bandwidth_format">%1$s · 高带宽</string>
     <string name="resolution_too_high_title">分辨率高于屏幕</string>
@@ -749,7 +749,7 @@
     <string name="onb_vehicle_title">你的车</string>
     <string name="onb_vehicle_input_hint">品牌或名称</string>
     <string name="onb_vehicle_help_aa">该名称会发给 Android Auto，显示在手机的连接记录和 AA 欢迎画面上。</string>
-    <string name="onb_vehicle_help_advanced">你可以在高端分页中调整更多车辆细节。我们不会使用这些数据，只会发送给 Android Auto，因为它需要这些数据。</string>
+    <string name="onb_vehicle_help_advanced">你可以在高级分页中调整更多车辆细节。我们不会使用这些数据，只会发送给 Android Auto，因为它需要这些数据。</string>
     <string name="onb_summary_vehicle_format">车辆：%1$s</string>
     <string name="sunrise_reference_help">用来计算日出和日落时间的参考点。只需选择一次位置，无需 GPS 即可运作。</string>
 
@@ -1203,4 +1203,5 @@
     <string name="hicar_wired_net_saved">已保存，下次连接生效</string>
     <string name="hicar_wired_net_stack_hint">当前走用户态协议栈：不需要 VPN 授权，也不和车机上的代理应用抢，插上线即可连接。</string>
     <string name="about_license_notice">本程序按 GNU AGPL-3.0 发布，不提供任何担保；第三方组件许可见仓库 THIRD_PARTY_NOTICES.md。</string>
+    <string name="category_app">应用</string>
 </resources>

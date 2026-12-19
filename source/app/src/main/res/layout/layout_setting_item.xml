@@ -58,24 +58,29 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="18dp"
         android:background="@drawable/bg_val_pill"
+        android:drawableEnd="@drawable/ic_chevron_small"
+        android:drawablePadding="8dp"
         android:fontFamily="sans-serif-medium"
-        android:gravity="center"
+        android:gravity="center_vertical"
         android:minWidth="104dp"
         android:paddingStart="16dp"
-        android:paddingEnd="12dp"
+        android:paddingEnd="14dp"
         android:paddingTop="9dp"
         android:paddingBottom="9dp"
         android:textColor="@color/da_text"
         android:textSize="16sp"
         tools:text="跟随系统" />
 
+    <!-- 无值行（说明型入口）：右侧 46dp 圆角箭头瓦片（预览 .s-go） -->
     <TextView
         android:id="@+id/settingChevron"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/bg_val_pill"
+        android:gravity="center"
         android:importantForAccessibility="no"
         android:text="›"
         android:textColor="#8A99AE"
-        android:textSize="20sp" />
+        android:textSize="22sp" />
 </LinearLayout>

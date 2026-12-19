@@ -16,6 +16,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -42,7 +44,10 @@ import com.andrerinas.openheadunit.utils.LocaleHelper
 import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.utils.LogExporter
 import com.andrerinas.openheadunit.utils.SettingsBackupManager
+import com.andrerinas.openheadunit.utils.AppPermissions
 import com.andrerinas.openheadunit.utils.DialogUtils
+import com.qplay.app.floating.FloatingBallService
+import com.qplay.app.update.UpdatePromptController
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -158,8 +163,22 @@ class SettingsFragment : Fragment() {
     private val RESET_ITEM_ID = 1002
     private var pendingStorageAction: (() -> Unit)? = null
 
-    // 悬浮球的权限回跳 launcher 已随「悬浮球」项一起移到设置根页（DriveSettingsFragment），
-    // 这里不再重复一份（2026-12-13 用户要求去重）。
+    // 0.1.0：设置直接进入本页（预览 A+ 版式），原设置根页的「悬浮球」权限回跳在此处理。
+    private var updateController: UpdatePromptController? = null
+    private val floatingOverlayLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val ctx = context ?: return@registerForActivityResult
+        val granted = AppPermissions.isOverlayGranted(ctx)
+        val app = App.provide(ctx)
+        if (granted) {
+            app.settings.floatingBallEnabled = true
+            FloatingBallService.start(ctx)
+            Toast.makeText(ctx, R.string.floating_ball_enabled, Toast.LENGTH_SHORT).show()
+        } else {
+            app.settings.floatingBallEnabled = false
+            Toast.makeText(ctx, R.string.floating_ball_permission_required, Toast.LENGTH_LONG).show()
+        }
+        updateSettingsList()
+    }
 
     private val storagePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         val action = pendingStorageAction
@@ -285,6 +304,11 @@ class SettingsFragment : Fragment() {
         categoryNav = view.findViewById(R.id.settingsCategoryNav)
         categoryTitleView = view.findViewById(R.id.settingsCategoryTitle)
         categoryCountView = view.findViewById(R.id.settingsCategoryCount)
+        updateController = UpdatePromptController(object : UpdatePromptController.Host {
+            override fun contextOrNull(): Context? = if (isAdded && view != null) requireContext() else null
+            override fun onUpdateStateChanged() = Unit
+            override fun launchIntent(intent: Intent) { startActivity(intent) }
+        })
 
         setupTabsAndSearch(view)
 
@@ -750,6 +774,86 @@ class SettingsFragment : Fragment() {
         // --- CarWith / ICCOA ---
         // 「仅 5G」与 AP 通道复用配置均已合并到「设置 -> 连接设置」（ConnectionSetupFragment），
         // 不再在本页单独暴露；偏好键（iccoa-five-ghz-only / ap_reuse 等）与读写口不变。
+
+        // --- 应用与设备（原设置根页入口合并进本页；高级页签可见） ---
+        items.add(SettingItem.CategoryHeader("appSettings", R.string.category_app))
+        items.add(SettingItem.SettingEntry(
+            stableId = "appConnectionSetup",
+            nameResId = R.string.da_connection_setup,
+            value = "",
+            descriptionResId = R.string.da_connection_setup_hint,
+            onClick = { _ ->
+                try {
+                    findNavController().navigate(R.id.action_settingsFragment_to_connectionSetupFragment)
+                } catch (_: Exception) { }
+            }
+        ))
+        items.add(SettingItem.SettingEntry(
+            stableId = "appDeviceInfo",
+            nameResId = R.string.device_info,
+            value = "",
+            descriptionResId = R.string.device_info_description,
+            onClick = { _ ->
+                try {
+                    findNavController().navigate(R.id.action_settingsFragment_to_deviceInfoFragment)
+                } catch (_: Exception) { }
+            }
+        ))
+        items.add(SettingItem.SettingEntry(
+            stableId = "appCheckUpdate",
+            nameResId = R.string.check_update,
+            value = getString(R.string.check_update_desc),
+            onClick = { _ -> updateController?.start() }
+        ))
+        items.add(SettingItem.SettingEntry(
+            stableId = "appAbout",
+            nameResId = R.string.about_title,
+            value = "DPcar " + BuildConfig.VERSION_NAME,
+            onClick = { _ ->
+                try {
+                    findNavController().navigate(R.id.action_settingsFragment_to_aboutFragment)
+                } catch (_: Exception) { }
+            }
+        ))
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "floatingBall",
+            nameResId = R.string.floating_ball_title,
+            descriptionResId = R.string.floating_ball_description,
+            isChecked = App.provide(requireContext()).settings.floatingBallEnabled,
+            onCheckedChanged = { isChecked ->
+                val ctx = context ?: return@ToggleSettingEntry
+                if (isChecked && !AppPermissions.isOverlayGranted(ctx)) {
+                    val intent = Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                        .apply { data = Uri.parse("package:${ctx.packageName}") }
+                    floatingOverlayLauncher.launch(intent)
+                    updateSettingsList()
+                } else {
+                    val app = App.provide(ctx)
+                    app.settings.floatingBallEnabled = isChecked
+                    if (isChecked) FloatingBallService.start(ctx) else FloatingBallService.stop(ctx)
+                    Toast.makeText(
+                        ctx,
+                        if (isChecked) R.string.floating_ball_enabled else R.string.floating_ball_disabled,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        ))
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "projectionSwipe",
+            nameResId = R.string.projection_swipe_to_desktop,
+            descriptionResId = R.string.projection_swipe_to_desktop_description,
+            isChecked = App.provide(requireContext()).settings.projectionSwipeToDesktop,
+            onCheckedChanged = { isChecked ->
+                val ctx = context ?: return@ToggleSettingEntry
+                App.provide(ctx).settings.projectionSwipeToDesktop = isChecked
+                Toast.makeText(
+                    ctx,
+                    if (isChecked) R.string.projection_swipe_to_desktop_on else R.string.projection_swipe_to_desktop_off,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        ))
 
         // --- Wireless Connection ---
         items.add(SettingItem.CategoryHeader("wirelessConnection", R.string.category_wireless))
@@ -2058,23 +2162,33 @@ class SettingsFragment : Fragment() {
         return out
     }
 
-    /** 左栏分类导航：圆角卡片（选中 = 浅蓝底 + 主色描边），点击切换右栏分类。 */
+    /** 左栏分类导航（按预览 A+：图标瓦片 + 标题/项数 + 箭头；选中浅蓝底蓝边、瓦片蓝底白图标）。 */
     private fun bindCategoryNav(categories: List<CategoryInfo>, selectedId: String?) {
         val nav = categoryNav ?: return
         nav.removeAllViews()
+        val ctx = requireContext()
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
+        val accent = ContextCompat.getColor(ctx, R.color.da_accent)
+        val ink = ContextCompat.getColor(ctx, R.color.da_text)
+        val muted = ContextCompat.getColor(ctx, R.color.da_muted)
+        // 分类少（基本页签 4~6 项）时等分撑满左栏（同预览）；分类多（高级 12+ 项）时固定 58dp 行高并可滚动。
+        val fill = categories.size in 1..7
         categories.forEach { cat ->
-            val row = LinearLayout(requireContext()).apply {
+            val active = cat.id == selectedId
+            val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setBackgroundResource(R.drawable.bg_nav_item)
-                isSelected = cat.id == selectedId
+                isSelected = active
                 setPadding(dp(14), dp(6), dp(12), dp(6))
-                layoutParams = LinearLayout.LayoutParams(
+                layoutParams = if (fill) LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     0,
                     1f
+                ).apply { bottomMargin = dp(6) } else LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(58)
                 ).apply { bottomMargin = dp(6) }
                 setOnClickListener {
                     if (selectedCategoryId != cat.id) {
@@ -2083,30 +2197,59 @@ class SettingsFragment : Fragment() {
                     }
                 }
             }
-            val texts = LinearLayout(requireContext()).apply {
+            val tile = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) }
+                setBackgroundResource(if (active) R.drawable.bg_nav_tile_on else R.drawable.bg_nav_tile)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            tile.addView(ImageView(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(dp(21), dp(21), android.view.Gravity.CENTER)
+                setImageResource(categoryIconRes(cat.id))
+                setColorFilter(if (active) android.graphics.Color.WHITE else muted)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+            row.addView(tile)
+            val texts = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            texts.addView(TextView(requireContext()).apply {
+            texts.addView(TextView(ctx).apply {
                 text = getString(cat.titleRes)
                 textSize = 17f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(androidx.core.content.ContextCompat.getColorStateList(requireContext(), R.color.mode_card_text))
+                setTextColor(if (active) accent else ink)
                 maxLines = 1
             })
-            texts.addView(TextView(requireContext()).apply {
+            texts.addView(TextView(ctx).apply {
                 text = getString(R.string.settings_items_count, cat.count)
                 textSize = 12f
-                setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.da_muted))
+                setTextColor(muted)
             })
             row.addView(texts)
-            row.addView(TextView(requireContext()).apply {
+            row.addView(TextView(ctx).apply {
                 text = "\u203A"
                 textSize = 18f
-                setTextColor(0xFFB4BFCE.toInt())
+                setTextColor(if (active) accent else 0xFFB4BFCE.toInt())
             })
             nav.addView(row)
         }
+    }
+
+    private fun categoryIconRes(id: String): Int = when (id) {
+        "general" -> R.drawable.ic_set_general
+        "wirelessConnection" -> R.drawable.ic_set_wireless
+        "darkMode" -> R.drawable.ic_set_darkmode
+        "automation" -> R.drawable.ic_set_automation
+        "navigation" -> R.drawable.ic_set_navigation
+        "graphic" -> R.drawable.ic_set_graphic
+        "video" -> R.drawable.ic_set_video
+        "input" -> R.drawable.ic_set_input
+        "audio" -> R.drawable.ic_set_audio
+        "backup" -> R.drawable.ic_set_backup
+        "resetSettingsCategory" -> R.drawable.ic_set_reset
+        "debug" -> R.drawable.ic_set_debug
+        "appSettings" -> R.drawable.ic_set_app
+        else -> R.drawable.ic_set_general
     }
 
     private fun openCarClientWifiSettings() {
@@ -3064,6 +3207,8 @@ class SettingsFragment : Fragment() {
     override fun onDestroyView() {
         // 取消挂起的防抖保存，避免视图销毁后写入
         saveJob?.cancel()
+        updateController?.release()
+        updateController = null
         super.onDestroyView()
     }
 
