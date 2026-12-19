@@ -667,7 +667,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "autoOptimize",
             nameResId = R.string.auto_optimize,
-            value = getString(R.string.auto_optimize_desc),
+            value = "",
+            descriptionResId = R.string.auto_optimize_desc,
             onClick = { _ ->
                 onboardingLauncher.launch(Intent(requireContext(), OnboardingActivity::class.java))
             }
@@ -677,7 +678,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "permissions",
             nameResId = R.string.permissions,
-            value = getString(R.string.permissions_desc),
+            value = "",
+            descriptionResId = R.string.permissions_desc,
             onClick = { _ ->
                 try {
                     findNavController().navigate(R.id.action_settingsFragment_to_permissionsFragment)
@@ -734,7 +736,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "vehicleInfoSettings",
             nameResId = R.string.vehicle_info_settings,
-            value = getString(R.string.vehicle_info_settings_description),
+            value = "",
+            descriptionResId = R.string.vehicle_info_settings_description,
             onClick = {
                 try {
                     findNavController().navigate(R.id.action_settingsFragment_to_vehicleInfoFragment)
@@ -1005,7 +1008,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "autoStartSettings",
             nameResId = R.string.auto_start_settings,
-            value = getString(R.string.auto_start_settings_description),
+            value = "",
+            descriptionResId = R.string.auto_start_settings_description,
             searchKeywords = kw(
                 R.string.auto_start_on_boot_label, R.string.auto_start_screen_on_label,
                 R.string.auto_start_usb_label, R.string.auto_start_bt_label, R.string.auto_start_wifi_label
@@ -1442,7 +1446,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "keymap",
             nameResId = R.string.steering_wheel_page_title,
-            value = getString(R.string.steering_wheel_page_desc),
+            value = "",
+            descriptionResId = R.string.steering_wheel_page_desc,
             onClick = { _ ->
                 try {
                     findNavController().navigate(R.id.action_settingsFragment_to_keymapFragment)
@@ -1643,7 +1648,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "micSettings",
             nameResId = R.string.microphone_settings,
-            value = getString(R.string.microphone_settings_description),
+            value = "",
+            descriptionResId = R.string.microphone_settings_description,
             searchKeywords = kw(R.string.mic_sample_rate),
             onClick = { _ ->
                 findNavController().navigate(R.id.action_settingsFragment_to_micSettingsFragment)
@@ -1688,14 +1694,16 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "exportSettings",
             nameResId = R.string.export_settings,
-            value = getString(R.string.export_settings_description),
+            value = "",
+            descriptionResId = R.string.export_settings_description,
             onClick = { _ -> startExportSettings() }
         ))
 
         items.add(SettingItem.SettingEntry(
             stableId = "importSettings",
             nameResId = R.string.import_settings,
-            value = getString(R.string.import_settings_description),
+            value = "",
+            descriptionResId = R.string.import_settings_description,
             onClick = { _ -> startImportSettings() }
         ))
 
@@ -1704,7 +1712,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "resetSettings",
             nameResId = R.string.reset_settings,
-            value = getString(R.string.reset_settings_description),
+            value = "",
+            descriptionResId = R.string.reset_settings_description,
             onClick = {
                 MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
                     .setTitle(R.string.reset_settings)
@@ -2016,7 +2025,8 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "exportLogs",
             nameResId = R.string.export_logs,
-            value = getString(R.string.export_logs_description),
+            value = "",
+            descriptionResId = R.string.export_logs_description,
             onClick = {
                 val context = requireContext()
                 val exporterLevel = settings.exporterLogLevel

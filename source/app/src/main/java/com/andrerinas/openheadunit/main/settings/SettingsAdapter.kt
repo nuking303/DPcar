@@ -119,10 +119,6 @@ class SettingsAdapter : ListAdapter<SettingItem, RecyclerView.ViewHolder>(Settin
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = getItem(position)
 
-        if (holder is SettingViewHolder || holder is ToggleSettingViewHolder || holder is SliderSettingViewHolder || holder is ActionButtonViewHolder || holder is SegmentedButtonViewHolder) {
-            updateItemVisuals(holder.itemView, position)
-        }
-
         when (item) {
             is SettingItem.CategoryHeader -> (holder as HeaderViewHolder).bind(item)
             is SettingItem.SettingEntry -> (holder as SettingViewHolder).bind(item)
@@ -132,10 +128,6 @@ class SettingsAdapter : ListAdapter<SettingItem, RecyclerView.ViewHolder>(Settin
             is SettingItem.ActionButton -> (holder as ActionButtonViewHolder).bind(item)
             is SettingItem.SegmentedButtonSettingEntry -> (holder as SegmentedButtonViewHolder).bind(item)
         }
-    }
-
-    private fun updateItemVisuals(view: View, position: Int) {
-        view.setBackgroundResource(R.drawable.da_card)
     }
 
     // --- ViewHolder implementations ---
