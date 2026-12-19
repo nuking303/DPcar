@@ -2,14 +2,14 @@
 
 **DPCar** 是一个运行在 **Android 车机端** 的手机投屏接收端：把 CarLink（ICCOA CarLink，小米 CarWith / OPPO Car+ / vivo Jovi InCar）、HiCar、CarLife+、CarPlay 等手机原生车联能力接到车机大屏上。手机端不需要额外安装 App，不依赖浏览器，也不要求车机 root。
 
-- 当前版本：**0.1.0**（versionCode 1）
+- 当前版本：**0.1.1**（versionCode 2）
 - 应用 ID：`com.dpcar.app`
 - 最低系统：Android 7.0+（minSdk 16 / targetSdk 36）
 - 架构：arm64-v8a + armeabi-v7a
 - 许可：AGPL-3.0（本仓库是 **QPlay 的修改版 / fork of QPlay**；见 [LICENSE](LICENSE)、[NOTICE](NOTICE)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `licenses/`）
 
-> 本项目是开源项目 **QPlay 0.8.4**（deku772，<https://github.com/deku772/QPlay>，AGPL-3.0）的修改版（fork of QPlay），
-> 在 QPlay 基础上改为 DPCar 0.1.0：重新设计整套界面（方案 A+ 浅色 Bento 卡片）、更换品牌与包名 `com.dpcar.app`、
+> 本项目是开源项目 **QPlay 0.8.5**（deku772，<https://github.com/deku772/QPlay>，AGPL-3.0）的修改版（fork of QPlay），
+> 在 QPlay 基础上改为 DPCar 0.1.1（并入上游 QPlay 0.8.5 的方控 / CarLife+ 修复）：重新设计整套界面（方案 A+ 浅色 Bento 卡片）、更换品牌与包名 `com.dpcar.app`、
 > 去掉赞赏码/QQ 群/公众号/首页更新检测按钮，并把检查更新指向本仓库 Releases；同时清理了旧发布/推广文档与旧启动图残留
 > （第三方二进制与凭据按 QPlay 打包方式保留，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。**改代码前先看 [`docs/技术档案.md`](docs/技术档案.md)**。
 
@@ -47,7 +47,7 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew :app:assembleGithubRelease --no-daemon
 ```
 
-产物：`source/app/build/outputs/apk/github/release/DPcar-0.1.0.apk`。若 `source/app/libs/icar-sdk.dex` 存在，构建脚本会把它注入 `classesN.dex` 并按 `key.properties` 重签。
+产物：`source/app/build/outputs/apk/github/release/DPcar-0.1.1.apk`。若 `source/app/libs/icar-sdk.dex` 存在，构建脚本会把它注入 `classesN.dex` 并按 `key.properties` 重签。
 
 ### 组件与许可说明
 
