@@ -96,6 +96,15 @@ class HomeFragment : Fragment() {
     private var lastShownPin: String? = null
 
     /**
+     * CarLife 有线「插线自动连接」接收器。只注册一次，切到无线 / 离开 CarLife 时注销。
+     * 旧实现每次进 CarLife 都 registerReceiver 且从不注销，反复切 Tab 会叠出多个接收器。
+     */
+    private var carLifeUsbAttachReceiver: android.content.BroadcastReceiver? = null
+
+    /** 注册接收器时使用的 Context；注销必须用同一个（Application Context 注销不掉 Activity 的注册）。 */
+    private var carLifeUsbReceiverContext: Context? = null
+
+    /**
      * onResume 兜底检查是否已经为「本次残留」记过日志。
      *
      * 残留（手机被上一次会话留在 AOA 配件模式）不是一次性事件：只要没拔插，每次回到首页都成立。
@@ -327,7 +336,24 @@ class HomeFragment : Fragment() {
         view?.findViewById<View>(R.id.mode_hicar)?.setOnClickListener {
             selectHiCar()
         }
+        // CarLife 无线 / 有线小 Tab（2026-12-18）：与 CarLink 的 link_mode_tabs 同款式，
+        // 但读 Settings.carlifeWired，不跟随 CarLink 的全局通道偏好。
+        view?.findViewById<MaterialButtonToggleGroup>(R.id.carlife_link_tabs)?.let { tabs ->
+            tabs.check(if (app.settings.carlifeWired) R.id.carlife_link_wired else R.id.carlife_link_wireless)
+            tabs.addOnButtonCheckedListener { _, checkedId, isChecked ->
+                if (!isChecked) return@addOnButtonCheckedListener
+                val wantWired = checkedId == R.id.carlife_link_wired
+                if (app.settings.carlifeWired == wantWired) return@addOnButtonCheckedListener
+                switchCarLifeLinkChannel(wantWired)
+            }
+        }
         setupHicarPanel()
+        // 通道门禁与无线自动发现（2026-12-18）：有线只在 CarLife 档注册插线自动连接；
+        // 无线档在首页就挂发现，重启应用/从设置页回来都能自动连。
+        syncCarLifeUsbAutoConnect()
+        if (!hicarSelected && currentMode == ProjectionMode.CARLIFE && !app.settings.carlifeWired) {
+            startCarLifeWirelessIfIdle()
+        }
     }
 
     /** 是否选中了 HiCar Tab（它不属于 ProjectionMode，单独记）。 */
@@ -370,6 +396,8 @@ class HomeFragment : Fragment() {
         }
         // 仅选择 CarLife 也会先占有仲裁租约；即使尚未打开投屏，进 HiCar 同样必须归还。
         ProjectionArbiter.release(ProjectionMode.CARLIFE)
+        // HiCar 下不保留 CarLife 有线插线自动连接。
+        syncCarLifeUsbAutoConnect()
         highlightHiCarButton(true)
         applyHiCarVisibility()
         refreshHicarOptions()
@@ -383,6 +411,7 @@ class HomeFragment : Fragment() {
     private fun applyHiCarVisibility() {
         val v = view ?: return
         v.findViewById<View>(R.id.block_link_mode)?.visibility = View.GONE
+        v.findViewById<View>(R.id.carlife_link_tabs)?.visibility = View.GONE
         v.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility = View.GONE
         v.findViewById<View>(R.id.block_resolution)?.visibility = View.GONE
         v.findViewById<View>(R.id.block_fps)?.visibility = View.GONE
@@ -1277,6 +1306,8 @@ class HomeFragment : Fragment() {
         currentMode = mode
         ProjectionMode.save(requireContext(), mode)
         AppLog.i("HomeFragment: mode $previous -> $mode")
+        // 离开 CarLife（或切到无线）就注销插线自动连接接收器。
+        syncCarLifeUsbAutoConnect()
 
         // ① 先停旧链路：三模式共用同一个 USB AOA 配件会话，旧链路没收干净就起新链路，
         //    手机会收到两次 accessory ident —— ACCESSORY_STRING_COUNT 从 6 累加到 11，
@@ -1349,10 +1380,17 @@ class HomeFragment : Fragment() {
 
             ProjectionMode.CARLIFE -> {
                 CarLifeManager.init(requireContext().applicationContext)
-                // 有线模式：插线即自动连接，不需要手动点「打开投屏」。
-                // 「打开投屏」只用于从首页返回投屏页。
-                registerCarLifeUsbAutoConnect()
-                AppLog.i("HomeFragment: CarLife 已选择 USB 有线，等待插线自动连接")
+                if (app.settings.carlifeWired) {
+                    // 有线：插线即自动连接，不需要手动点「打开投屏」。
+                    // 「打开投屏」只用于从首页返回投屏页 / 已在插着线时手动发起。
+                    syncCarLifeUsbAutoConnect()
+                    AppLog.i("HomeFragment: CarLife 已选择 USB 有线，等待插线自动连接")
+                } else {
+                    // 无线：手机端 CarLife+ 开 7240，车机在首页就挂 UDP 7999/8999 发现 + /24 扫描，
+                    // 手机一开 App 就能连上，不必先点「打开投屏」再等。
+                    syncCarLifeUsbAutoConnect()
+                    startCarLifeWirelessIfIdle()
+                }
             }
 
             ProjectionMode.CARPLAY -> {
@@ -1380,10 +1418,13 @@ class HomeFragment : Fragment() {
         if (hicarSelected) return
         val v = view ?: return
         val carlink = mode == ProjectionMode.CARLINK
+        val carlife = mode == ProjectionMode.CARLIFE
         val carplay = mode == ProjectionMode.CARPLAY
-        // 无线/有线档只配置 CarLink。CarLife 本轮固定 USB 有线，避免误读 CarLink 的全局通道偏好。
+        // CarLink 的连接方式区在 card_connect 内；CarLife 的无线/有线切换在 card_carlife 内。
         v.findViewById<View>(R.id.block_link_mode)?.visibility =
             if (carlink) View.VISIBLE else View.GONE
+        v.findViewById<View>(R.id.carlife_link_tabs)?.visibility =
+            if (carlife) View.VISIBLE else View.GONE
         // 建网 Tab 只在 CarLink 无线档显示（USB 档、CarLife/CarPlay 下无意义）。
         v.findViewById<View>(R.id.carlink_wifi_tabs)?.visibility =
             if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
@@ -1398,8 +1439,9 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.block_carlink_band)?.visibility =
             if (carlink && !app.settings.usbLinkPreferred) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.hotspot_notice)?.visibility = if (carlink) View.VISIBLE else View.GONE
+        // CarLife 无线也可能需要车机开热点给手机连，给一个系统热点入口；有线档不需要。
         v.findViewById<View>(R.id.hotspot_row)?.visibility =
-            if (carlink || carplay) View.VISIBLE else View.GONE
+            if (carlink || carplay || (carlife && !app.settings.carlifeWired)) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.refresh_pin_button)?.visibility = if (carlink) View.VISIBLE else View.GONE
         // 从 HiCar Tab 切回来时恢复被 applyHiCarVisibility 收起的状态区。
         v.findViewById<View>(R.id.status_qr_row)?.visibility = View.VISIBLE
@@ -1411,12 +1453,22 @@ class HomeFragment : Fragment() {
         v.findViewById<View>(R.id.hicar_pin_block)?.visibility = View.GONE
         v.findViewById<View>(R.id.hicar_open_button)?.visibility = View.GONE
         v.findViewById<View>(R.id.wifi_button)?.visibility = View.GONE
-        val carlife = mode == ProjectionMode.CARLIFE
         v.findViewById<View>(R.id.card_connect)?.visibility = if (carlink) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.card_display)?.visibility = if (carlink) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.card_carlife)?.visibility = if (carlife) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.card_carplay)?.visibility = if (carplay) View.VISIBLE else View.GONE
         v.findViewById<View>(R.id.config_row)?.visibility = if (carlink || carlife || carplay) View.VISIBLE else View.GONE
+        // CarLife 卡片底部的通道说明跟随无线 / 有线档。
+        v.findViewById<TextView>(R.id.carlife_hint)?.let { hint ->
+            hint.text = if (carlife && !app.settings.carlifeWired) {
+                getString(
+                    R.string.da_hint_carlife_wireless,
+                    carlifeLocalIpv4() ?: getString(R.string.home_ip_unavailable),
+                )
+            } else {
+                getString(R.string.da_hint_carlife)
+            }
+        }
         updateGuideCard()
     }
 
@@ -1452,9 +1504,15 @@ class HomeFragment : Fragment() {
             }
             currentMode == ProjectionMode.CARLIFE -> {
                 title.text = "$base · CarLife"
-                line1.setText(R.string.home_carlife_wired)
-                line2.setText(R.string.home_carlife_open)
-                line3.setText(R.string.home_carlife_tip)
+                if (app.settings.carlifeWired) {
+                    line1.setText(R.string.home_carlife_wired)
+                    line2.setText(R.string.home_carlife_open)
+                    line3.setText(R.string.home_carlife_tip)
+                } else {
+                    line1.setText(R.string.home_carlife_wireless)
+                    line2.setText(R.string.home_carlife_wireless_connect)
+                    line3.setText(R.string.home_carlife_wireless_tip)
+                }
                 line3.visibility = View.VISIBLE
             }
             currentMode == ProjectionMode.CARPLAY -> {
@@ -1917,8 +1975,13 @@ class HomeFragment : Fragment() {
                 hint.visibility = View.VISIBLE
             } else {
                 hint.visibility = if (currentMode == ProjectionMode.CARPLAY) View.GONE else View.VISIBLE
-                // CarLife 本轮固定 USB 有线，连接提示不跟随 CarLink 的全局无线/有线偏好。
+                // CarLife 无线档要把本机 Wi-Fi 地址写出来：发现是局域网广播/扫描，不在同一网段就永远等不到。
+                val carlifeWireless = currentMode == ProjectionMode.CARLIFE && !app.settings.carlifeWired
                 val text: CharSequence = when {
+                    carlifeWireless -> getString(
+                        R.string.da_hint_carlife_wireless,
+                        carlifeLocalIpv4() ?: getString(R.string.home_ip_unavailable),
+                    )
                     currentMode == ProjectionMode.CARLIFE -> getString(R.string.da_hint_carlife)
                     stopped -> getString(R.string.da_stopped_hint)
                     waitingHotspot -> getString(R.string.da_waiting_hotspot_hint)
@@ -2007,28 +2070,107 @@ class HomeFragment : Fragment() {
         OwnScreenStart.start(requireActivity(), IcocaProjectionActivity.intent(requireContext()))
     }
 
-    /** CarLife 投屏页自带 SDK init + AOA 连接（见 CarLifeProjectionActivity.onCreate）。 */
+    /** CarLife 投屏页自带 SDK init + 连接（见 CarLifeProjectionActivity.onCreate）。 */
     private fun openCarLifeProjection() {
         CarLifeManager.init(requireContext().applicationContext)
-        // 有线模式：会话已在跑就直接回投屏页；没跑就启动连接并打开投屏页（首次点击也能用）。
+        // 按当前通道启动：无线 = CarLife+ 局域网发现；有线 = USB AOA。
+        // 会话已在跑就直接回投屏页（不重置链路），首次点击也能用。
         if (!CarLifeManager.isSessionActive() && !CarLifeManager.state.value.connected) {
-            CarLifeManager.startConnect(wireless = false)
+            CarLifeManager.startConnect(wireless = !app.settings.carlifeWired)
         }
         OwnScreenStart.start(requireActivity(), CarLifeProjectionActivity.intent(requireActivity()))
     }
 
-    /** 有线 CarLife：插线即自动连接，不需要手动点「打开投屏」。 */
+    /**
+     * CarLife 无线/有线小 Tab 切换（2026-12-18）。
+     *
+     * 两档网络前提完全不同，切换时必须把旧会话整段停掉：无线会话还占着发现 socket / 解码器，
+     * 有线会话还占着 AOA 配件与仲裁租约。停完后按新档位立即起链路，用户不用再手动点一次。
+     */
+    private fun switchCarLifeLinkChannel(wantWired: Boolean) {
+        val wasActive = CarLifeManager.isSessionActive() || CarLifeManager.state.value.connected
+        app.settings.carlifeWired = wantWired
+        AppLog.i("Home: CarLife 连接方式 → ${if (wantWired) "USB 有线" else "无线"}（切换通道，断开旧会话）")
+        if (wasActive) runCatching { CarLifeManager.disconnect() }
+        syncCarLifeUsbAutoConnect()
+        if (currentMode == ProjectionMode.CARLIFE && !hicarSelected) {
+            CarLifeManager.init(requireContext().applicationContext)
+            // disconnect() 与 startConnect() 都 post 到主线程 Handler，先 post 的先执行，顺序安全。
+            CarLifeManager.startConnect(wireless = !wantWired)
+            if (!wantWired) warnCarLifeOffline()
+        }
+        render(app.icocaBridge.state.value)
+        updateGuideCard()
+    }
+
+    /** 无线档进入时若没连任何 Wi-Fi，给一次明确提示；扫描仍继续，等网络就绪后自动发现。 */
+    private fun warnCarLifeOffline() {
+        if (carlifeLocalIpv4().isNullOrBlank()) {
+            Toast.makeText(
+                requireContext(),
+                "车机当前未连 Wi-Fi：请先让车机连上手机热点，或与手机连同一个 Wi-Fi",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    /** 首页已选 CarLife 无线且没有会话时，补挂发现（重启应用/回到首页都能自动扫描）。 */
+    private fun startCarLifeWirelessIfIdle(warnIfOffline: Boolean = false) {
+        if (CarLifeManager.isSessionActive() || CarLifeManager.state.value.connected) return
+        CarLifeManager.init(requireContext().applicationContext)
+        AppLog.i("HomeFragment: CarLife 无线模式 — 启动 CarLife+ 发现/扫描")
+        CarLifeManager.startConnect(wireless = true)
+        if (warnIfOffline) warnCarLifeOffline()
+    }
+
+    /** 本机用于 CarLife 无线提示的地址：优先 station IP，车机自建热点时退回 AP 侧 IPv4。 */
+    private fun carlifeLocalIpv4(): String? =
+        com.andrerinas.openheadunit.utils.NetworkAddresses.stationIpv4(requireContext())
+            ?: runCatching {
+                com.andrerinas.openheadunit.carlife.LanPeers.localV4().firstOrNull()?.hostAddress
+            }.getOrNull()
+
+    /** 有线 CarLife：插线即自动连接；只在 CarLife 有线档且当前选中时注册。 */
+    private fun syncCarLifeUsbAutoConnect() {
+        val want = currentMode == ProjectionMode.CARLIFE && app.settings.carlifeWired && !hicarSelected
+        if (want) {
+            registerCarLifeUsbAutoConnect()
+        } else {
+            unregisterCarLifeUsbAutoConnect()
+        }
+    }
+
     private fun registerCarLifeUsbAutoConnect() {
+        if (carLifeUsbAttachReceiver != null) return
         val filter = android.content.IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED)
-        requireContext().registerReceiver(object : android.content.BroadcastReceiver() {
+        val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
                 if (intent.action != android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) return
-                if (currentMode != ProjectionMode.CARLIFE) return
+                if (currentMode != ProjectionMode.CARLIFE || !app.settings.carlifeWired) return
                 if (CarLifeManager.isSessionActive() || CarLifeManager.state.value.connected) return
                 AppLog.i("HomeFragment: CarLife USB 设备接入 — 自动启动有线连接")
                 CarLifeManager.startConnect(wireless = false)
             }
-        }, filter)
+        }
+        // USB_ATTACHED 是系统广播：Android 14+ 动态注册必须显式声明导出，否则 SecurityException。
+        ContextCompat.registerReceiver(
+            requireContext(), receiver, filter, ContextCompat.RECEIVER_EXPORTED,
+        )
+        carLifeUsbAttachReceiver = receiver
+        carLifeUsbReceiverContext = requireContext()
+    }
+
+    private fun unregisterCarLifeUsbAutoConnect() {
+        val receiver = carLifeUsbAttachReceiver ?: return
+        val ctx = carLifeUsbReceiverContext
+        carLifeUsbAttachReceiver = null
+        carLifeUsbReceiverContext = null
+        if (ctx != null) runCatching { ctx.unregisterReceiver(receiver) }
+    }
+
+    override fun onDestroyView() {
+        unregisterCarLifeUsbAutoConnect()
+        super.onDestroyView()
     }
 
     /** CarPlay 投屏页在 surfaceCreated 里拉起协议栈（见 CarPlayProjectionActivity）。 */

@@ -979,27 +979,34 @@
                                 android:textColor="@color/da_text"
                                 android:textSize="13.5sp" />
 
-                            <LinearLayout
+                            <com.google.android.material.button.MaterialButtonToggleGroup
+                                android:id="@+id/carlife_link_tabs"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_seg"
-                                android:padding="3dp">
+                                android:padding="3dp"
+                                app:checkedButton="@id/carlife_link_wired"
+                                app:selectionRequired="true"
+                                app:singleSelection="true">
 
-                                <TextView
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/carlife_link_wireless"
+                                    style="@style/DpSegButton"
                                     android:layout_width="wrap_content"
                                     android:layout_height="32dp"
-                                    android:background="@drawable/bg_seg_on"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:gravity="center"
-                                    android:paddingStart="24dp"
-                                    android:paddingEnd="24dp"
-                                    android:text="@string/carlife_usb_wired"
-                                    android:textColor="@color/da_accent"
-                                    android:textSize="13.5sp" />
-                            </LinearLayout>
+                                    android:text="@string/link_mode_wireless" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/carlife_link_wired"
+                                    style="@style/DpSegButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="32dp"
+                                    android:text="@string/carlife_usb_wired" />
+                            </com.google.android.material.button.MaterialButtonToggleGroup>
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/carlife_hint"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"

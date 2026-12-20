@@ -91,7 +91,7 @@ class SettingsFragment : Fragment() {
     // Wireless items here only appear in Basic when the user connects wirelessly (see filterSettings).
     private val basicSettingIds = setOf(
         "staticBSSID", "appLanguage", "autoStartSettings", "autoConnectSettings", "resolution",
-        "dpiPixelDensity", "viewMode", "screenOrientation", "fpsLimit", "musicViaBluetooth", "enableAudioSink", "micSettings", "audioVolumeOffsets",
+        "viewMode", "screenOrientation", "fpsLimit", "musicViaBluetooth", "enableAudioSink", "micSettings", "audioVolumeOffsets",
         "keymap"
     )
 
@@ -102,7 +102,6 @@ class SettingsFragment : Fragment() {
     private var pendingShowNavigationNotifications: Boolean? = null
     private var pendingSyncMediaSessionAaMetadata: Boolean? = null
     private var pendingResolution: Int? = null
-    private var pendingDpi: Int? = null
     private var pendingPixelAspectRatioE4: Int? = null
     private var pendingStaticBSSID: String? = null
     private var pendingFullscreenMode: Settings.FullscreenMode? = null
@@ -232,7 +231,6 @@ class SettingsFragment : Fragment() {
         pendingCastFps = settings.castFps
         pendingCastHevc = settings.castHevc
         pendingResolution = settings.resolutionId
-        pendingDpi = settings.dpiPixelDensity
         pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
         pendingStaticBSSID = settings.staticBSSID
         pendingFullscreenMode = settings.fullscreenMode
@@ -312,19 +310,6 @@ class SettingsFragment : Fragment() {
 
         setupTabsAndSearch(view)
 
-        // Receive the DPI chosen in the DPI sub-screen and feed it into the pending flow,
-        // so the main "Save (Reconnect needed)" applies it.
-        findNavController().currentBackStackEntry
-            ?.savedStateHandle
-            ?.getLiveData<Int>(DpiSettingsFragment.KEY_DPI_RESULT)
-            ?.observe(viewLifecycleOwner) { newDpi ->
-                if (newDpi != pendingDpi) {
-                    pendingDpi = newDpi
-                    checkChanges()
-                    updateSettingsList()
-                }
-            }
-
         updateSettingsList()
         setupToolbar()
 
@@ -351,7 +336,6 @@ class SettingsFragment : Fragment() {
         pendingCastFps = settings.castFps
         pendingCastHevc = settings.castHevc
         pendingResolution = settings.resolutionId
-        pendingDpi = settings.dpiPixelDensity
         pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
         pendingFullscreenMode = settings.fullscreenMode
         pendingViewMode = settings.viewMode
@@ -448,7 +432,6 @@ class SettingsFragment : Fragment() {
         pendingShowNavigationNotifications?.let { settings.showNavigationNotifications = it }
         pendingSyncMediaSessionAaMetadata?.let { settings.syncMediaSessionWithAaMetadata = it }
         pendingResolution?.let { settings.resolutionId = it }
-        pendingDpi?.let { settings.dpiPixelDensity = it }
         pendingPixelAspectRatioE4?.let { settings.pixelAspectRatioE4 = it }
         pendingStaticBSSID?.let { settings.staticBSSID = it }
         pendingFullscreenMode?.let { settings.fullscreenMode = it }
@@ -569,7 +552,6 @@ class SettingsFragment : Fragment() {
                         pendingShowNavigationNotifications != settings.showNavigationNotifications ||
                         pendingSyncMediaSessionAaMetadata != settings.syncMediaSessionWithAaMetadata ||
                         pendingResolution != settings.resolutionId ||
-                        pendingDpi != settings.dpiPixelDensity ||
                         pendingPixelAspectRatioE4 != settings.pixelAspectRatioE4 ||
                         pendingStaticBSSID != settings.staticBSSID ||
                         pendingFullscreenMode != settings.fullscreenMode ||
@@ -619,8 +601,7 @@ class SettingsFragment : Fragment() {
         requiresRestart = pendingResolution != settings.resolutionId ||
                           pendingVideoCodec != settings.videoCodec ||
                           pendingFpsLimit != settings.fpsLimit ||
-                          pendingDpi != settings.dpiPixelDensity ||
-                          pendingPixelAspectRatioE4 != settings.pixelAspectRatioE4 ||
+                            pendingPixelAspectRatioE4 != settings.pixelAspectRatioE4 ||
             pendingStaticBSSID != settings.staticBSSID ||
                           pendingForceSoftware != settings.forceSoftwareDecoding ||
                           pendingEnableRotary != settings.enableRotary ||
@@ -1153,21 +1134,6 @@ class SettingsFragment : Fragment() {
             searchKeywords = Settings.Resolution.allRes.joinToString(" "),
             onClick = { showResolutionDialog() }
         ))
-
-        items.add(SettingItem.SettingEntry(
-            stableId = "dpiPixelDensity",
-            nameResId = R.string.dpi,
-            value = if (pendingDpi == 0) getString(R.string.auto) else pendingDpi.toString(),
-            onClick = {
-                try {
-                    findNavController().navigate(R.id.action_settingsFragment_to_dpiSettingsFragment)
-                } catch (e: Exception) {
-                    // Failover
-                }
-            }
-        ))
-
-
 
         items.add(SettingItem.SettingEntry(
             stableId = "pixelAspectRatioE4",

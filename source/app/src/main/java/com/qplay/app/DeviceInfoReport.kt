@@ -90,6 +90,25 @@ object DeviceInfoReport {
         line("QUICK", "$versionName ($versionCode) | Android ${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT} | "
                 + (if (process64) "64-bit" else "32-bit") + " | abi=$abis | libs=" + (if (libsOk) "OK" else "MISSING"))
 
+        // —— 顶部速览（0.8.15）：小屏车机翻页费劲、群友只能拍照 —— 关键结论集中在前几行，
+        // 一张截图拍完即可分诊；详细数据仍在下方各区块。
+        val bridge = try {
+            com.andrerinas.openheadunit.App.provide(app).icocaBridge
+        } catch (t: Throwable) { null }
+        val initResult = try { bridge?.manager?.sdkInitResult } catch (_: Throwable) { null }
+        line("sdkInitResult", when (initResult) {
+            null, -100 -> "not started (SDK 未初始化)"
+            1 -> "SUCCESS ★"
+            -1 -> "init threw (UnsatisfiedLinkError / SecurityException?)"
+            -2 -> "init() returned false"
+            else -> "FAILED errCode=$initResult"
+        })
+        line("advertiseArmed", bridge?.isAdvertiseArmed() ?: false)
+        line("sdkAdvertise", statusLine(BleAdvertiseStatus.sdkResult, BleAdvertiseStatus.sdkResultAt))
+        line("hotspotGateNow", bridge?.hotspotGateNoteNow() ?: "pass")
+        line("transport", if (ApReusePrefs.transport(app) == "ap") "车载热点 (AP)" else "WLAN 直连 (P2P)")
+        line("next", "详情看下方 BLE / Compatibility / USB 各区块；或「复制全部」发群")
+
         section("App")
         line("version", "$versionName ($versionCode)")
         line("package", app.packageName)
@@ -133,26 +152,20 @@ object DeviceInfoReport {
                 try { bt.isLeExtendedAdvertisingSupported } catch (t: Throwable) { "? ($t)" }
             } else "n/a (API<26)")
         }
-        line("sdkAdvertise", statusLine(BleAdvertiseStatus.sdkResult, BleAdvertiseStatus.sdkResultAt))
         line("fallbackAdv", statusLine(BleAdvertiseStatus.fallbackResult, BleAdvertiseStatus.fallbackResultAt))
         line("fallbackRunning", BleAdvertiseStatus.fallbackRunning)
         // 0.7.13（MTK 8321 报障实测教训）：旧的 hotspotGate 只读 sticky 记录（上次广播尝试时的判定），
         // 用户开热点后不刷新 —— 报告出现「界面显示已就绪 + gateNote 车机热点未开启」的自相矛盾，
         // 分诊时误导。现在三行拆开：建网方式 / 此刻实时闸判定 / 上次广播尝试时的闸判定；
         // advertiseArmed 用于区分「手机没连是因为还没人点连接」和「点了被拦」。
-        line("transport", if (ApReusePrefs.transport(app) == "ap") "车载热点 (AP)" else "WLAN 直连 (P2P)")
-        val bridge = try {
-            com.andrerinas.openheadunit.App.provide(app).icocaBridge
-        } catch (t: Throwable) { null }
-        line("hotspotGateNow", bridge?.hotspotGateNoteNow() ?: "pass")
         line("hotspotGateLastTry", BleAdvertiseStatus.gateNote ?: "pass")
-        line("advertiseArmed", bridge?.isAdvertiseArmed() ?: false)
         line("bleSelfTest", BleAdvertiseStatus.selfTestNote ?: "-")
         line("bleHint", "发现靠 BLE 广播(0xFCFB)，与 WiFi 无关；leAdvertiser=NULL 或错误码 5 = 芯片硬件限制")
 
         section("Compatibility verdict")
         line("sdkInit", if (Build.VERSION.SDK_INT >= 23) "ALLOWED (API>=23)"
-                else "SKIPPED (API<23: native libs need __register_atfork)")
+                else "ATTEMPTED (API<23: libqatfork.so atfork shim)")
+        // init 结果已提到顶部速览（sdkInitResult），此处不再重复。
         line("base64Shim", if (Build.VERSION.SDK_INT < 26) "ACTIVE (API<26: java.util.Base64 compat)"
                 else "not needed (API>=26)")
         line("p2p5g", if (process64) "allowed (64-bit process)" else "2.4G only (32-bit process)")
@@ -161,7 +174,7 @@ object DeviceInfoReport {
             bitnessMatch != "OK" -> "MISMATCH -> check installed ABI variant"
             else -> "OK"
         })
-        line("hint", "SDK init needs API 23+; API<26 uses Base64 shim; 32-bit forces 2.4G.")
+        line("hint", "SDK init needs API 23+ (API<23 via atfork shim); API<26 uses Base64 shim; 32-bit forces 2.4G.")
 
         section("USB")
         // 0.7.16（QQ 群报障「OPPO 车联有线死活检测不到」，用户反证同车同口的 CarPlay 与魔改版
@@ -311,6 +324,21 @@ object DeviceInfoReport {
             if (hits.size > CONNECTION_PREVIEW_LINES) {
                 sb.append("... (${hits.size - CONNECTION_PREVIEW_LINES} more matched lines)\n")
             }
+        }
+
+        // SDK 自己的日志行（EasyLog 前缀 UCar_ / easylog_）：init 失败这类死因行会被
+        // 连接行顶出尾部预览 —— 单独 grep 一节放报告尾部，init 现场直接可见。
+        // SDK 自己的日志行（EasyLog 前缀 UCar_ / easylog_）+ 我们自己的 init 生命周期行
+        // （onInitFailed / onInitSuccess / 尝试 SDK init）：init 现场直接可见，不被连接行顶掉。
+        val sdkHits = try {
+            DiagnosticJournal.recentSnapshot().map(::formatJournalLine)
+                .filter { l -> l.contains("UCar_") || l.contains("easylog_") || l.contains("UCarProtocol")
+                        || l.contains("onInitFailed") || l.contains("onInitSuccess") || l.contains("SDK init") }
+                .takeLast(12)
+        } catch (t: Throwable) { emptyList() }
+        if (sdkHits.isNotEmpty()) {
+            section("SDK journal lines (init 现场)")
+            sdkHits.forEach { l -> sb.append(l).append('\n') }
         }
 
         sb.append('\n').append("--- end of device info ---\n")
