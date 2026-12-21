@@ -186,8 +186,8 @@ android {
         applicationId = "com.dpcar.app"
         minSdk = 16
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
         setProperty(
             "archivesBaseName",
             if (floatingWindow) "DPcar-${versionName}_floating"
@@ -581,6 +581,8 @@ fun patchSdkDex(bytes: ByteArray): ByteArray {
     //（写入门禁保持放行）、不再暂停本地播放器。拉锯战即使发生也完全无感；SDK 误以为
     // 自己还持有焦点，也就不再参与抢，战争从我们这侧熄火。
     patchMusicFocusIndependence(out)
+    // 车机广播名：MiAutoCar → DPcar-Car（手机端设备列表显示的名字）。
+    patchCarName(out)
     // DEX header 校验：signature = SHA1(byte[0x20:])，checksum = adler32(byte[0x0C:])。
     // checksum 范围覆盖 signature 字段本身 —— 必须先写 signature 再算 checksum，顺序反了会校验失败。
     val sha = MessageDigest.getInstance("SHA-1")
@@ -1120,6 +1122,29 @@ fun patchAudioLossPauseKey(out: ByteArray) {
  * diff 序）。与 Channel.close / startAOAConnectManager 补丁里内联的那份逻辑等价，
  * 抽出来给第五个补丁共用，不动旧补丁。
  */
+/**
+ * 车机广播名：SDK 的 Device.getShortName() 是 dex 常量 "MiAutoCar"（手机端 CarWith/Car+
+ * 列表显示的就是它）。等长替换成 "DPcar-Car" —— 长度不变、偏移全不动、零结构风险。
+ * 兜底广播经反射读同一个常量，自动同步。
+ */
+fun patchCarName(b: ByteArray) {
+    val strIdsSize = dexU32(b, 0x38).toInt()
+    val strIdsOff = dexU32(b, 0x3C).toInt()
+    val from = "MiAutoCar"
+    val to = "DPcar-Car"
+    require(from.length == to.length) { "车机名替换必须等长" }
+    var hits = 0
+    for (i in 0 until strIdsSize) {
+        val o = dexU32(b, strIdsOff + 4 * i).toInt()
+        val (n, p) = dexUleb(b, o)
+        if (n.toInt() == from.length && String(b, p, n.toInt(), Charsets.US_ASCII) == from) {
+            for (j in 0 until from.length) b[p + j] = to[j].code.toByte()
+            hits++
+        }
+    }
+    require(hits >= 1) { "SDK dex 未找到车机名常量 MiAutoCar（SDK 版本变了？）" }
+}
+
 fun dexFindCodeOff(out: ByteArray, classTypeIdx: Int, methodIdx: Int): Int {
     val classOff = dexU32(out, 0x64).toInt()
     val classSize = dexU32(out, 0x60).toInt()

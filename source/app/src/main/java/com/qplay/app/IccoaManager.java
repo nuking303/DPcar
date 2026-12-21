@@ -163,11 +163,34 @@ public class IccoaManager {
     private volatile boolean sdkInitialized = false;
     private volatile boolean sdkReady = false;
 
-    /** SDK init 结果（设备信息页诊断用）：-100 = 未启动，1 = 成功，其他 = onInitFailed 的错误码，-1 = init 抛异常。 */
+    /** SDK init 结果（设备信息页诊断用）：-100 = 未启动，1 = 成功，其他 = onInitFailed 的错误码，-1 = init 抛异常，-3 = shim 加载失败。 */
     private volatile int sdkInitResult = -100;
+
+    /** shim 加载失败的原文（dlerror），-3 时随报告带出。 */
+    private volatile String sdkInitError = null;
+
+    /**
+     * 强制加载测试开关（0.8.21 临时）：车机 6.0+ 上也加载 shim，验证 ELF 本身能否被
+     * bionic 接受。adb setprop qplay_force_atfork_test 1（需 root）开启；
+     * logcat 直接给结论，用来把「ELF 缺陷」与「5.1 特有行为」分开。
+     */
+    private final boolean forceShimLoadForTest = readForceFlag("qplay_force_atfork_test");
+
+    private static boolean readForceFlag(String key) {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            java.lang.reflect.Method m = sp.getMethod("get", String.class);
+            return "1".equals((String) m.invoke(null, key));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     /** 供设备信息页读取 [sdkInitResult]。 */
     public int getSdkInitResult() { return sdkInitResult; }
+
+    /** 供设备信息页读取 [sdkInitError]。 */
+    public String getSdkInitError() { return sdkInitError; }
 
     /**
      * libusbio 探测结果（issue #1）：true = 本机加载失败（32 位 Android ≤6 缺 LIBC_N 符号），
@@ -2365,19 +2388,33 @@ public class IccoaManager {
     }
 
     private void initSdk(UCarConfig config) {
-        if (android.os.Build.VERSION.SDK_INT < MIN_SDK_FOR_NATIVE_LIBS) {
+        if (android.os.Build.VERSION.SDK_INT < MIN_SDK_FOR_NATIVE_LIBS || forceShimLoadForTest) {
             // Android 5.x：bionic 无 __register_atfork（API 23 才有），ICCOA 原生库 dlopen 必然失败。
             // 0.8.13 起随包带 libqatfork.so（no-op shim，tools/gen_atfork_shim.py 生成）：
             // 先加载它，SDK 加载 libovmsink/libusbio 时这条未定义符号解析到 shim 上。
             // 车机进程不 fork，atfork 处理器 no-op 无副作用；加载失败则照旧降级兜底广播。
-            try {
-                System.loadLibrary("qatfork");
-                log("✓ Android " + android.os.Build.VERSION.RELEASE + " < 6.0：已加载 libqatfork.so"
-                        + "（__register_atfork no-op shim），尝试 SDK init");
-            } catch (Throwable t) {
-                log("✗ libqatfork.so 加载失败: " + t);
-                startFallbackRescue("Android < 6.0，shim 不可用");
-                return;
+            // forceShimLoadForTest：6.0+ 车机也加载一次，验证 ELF 本身能否被 bionic 接受。
+            if (forceShimLoadForTest) {
+                try {
+                    System.loadLibrary("qatfork");
+                    log("✓ [强制测试] libqatfork.so 加载成功 —— ELF 合格，bionic 接受此布局");
+                } catch (Throwable t) {
+                    sdkInitResult = -3;
+                    sdkInitError = String.valueOf(t);
+                    log("✗ [强制测试] libqatfork.so 加载失败: " + t);
+                }
+            } else {
+                try {
+                    System.loadLibrary("qatfork");
+                    log("✓ Android " + android.os.Build.VERSION.RELEASE + " < 6.0：已加载 libqatfork.so"
+                            + "（__register_atfork no-op shim），尝试 SDK init");
+                } catch (Throwable t) {
+                    sdkInitResult = -3;
+                    sdkInitError = String.valueOf(t);
+                    log("✗ libqatfork.so 加载失败: " + t);
+                    startFallbackRescue("Android < 6.0，shim 不可用");
+                    return;
+                }
             }
         }
         boolean posted;
@@ -3780,7 +3817,7 @@ public class IccoaManager {
             log("! 屏幕密度未取到（logical=" + logicalDpi + " physical=" + physicalDpi
                     + "）→ 按下限 120 上报，画面缩放可能与实机不符");
         }
-        int dpi = clamp(logicalDpi, 120, 640);
+        int dpi = castDpi() > 0 ? clamp(castDpi(), 110, 640) : clamp(logicalDpi, 120, 640);
         int realDpi = clamp(physicalDpi, 120, 640);
         int fps = castFps();
         int sw = Math.max(1, screenW), sh = Math.max(1, screenH);
@@ -3895,6 +3932,7 @@ public class IccoaManager {
     private static final String PREF_TRANSPORT = "transport";
     /** 投屏帧率偏好（键 {@code cast_fps}，取值 15..60）。 */
     private static final String PREF_CAST_FPS = "cast_fps";
+    private static final String PREF_CAST_DPI = "cast_dpi";
 
     /** 投屏视频编码偏好（键 {@code cast_hevc}，true=HEVC / false=H.264）。 */
     private static final String PREF_CAST_HEVC = "cast_hevc";
@@ -3928,6 +3966,17 @@ public class IccoaManager {
         // 低端车机如遇音频饥饿/带宽拥塞，降回 30 可释放解码与带宽余量。
         log("投屏帧率 = " + fps + "fps（iCAR03 默认 60，设置可调；低端车机建议 30）");
         return fps;
+    }
+
+    /** 投屏逻辑 DPI：0 = 自动（车机真实密度），否则用手动值（设置 → CarLink → 投屏 DPI）。 */
+    private int castDpi() {
+        int dpi = 0;
+        try {
+            dpi = appCtx.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).getInt(PREF_CAST_DPI, 0);
+        } catch (Throwable t) {
+            log("! 读 cast_dpi 失败，按自动处理: " + t);
+        }
+        return dpi;
     }
 
     /**

@@ -123,6 +123,7 @@ class SettingsFragment : Fragment() {
 
     // iCAR03 定制项的待存值（保存前先挂在 pending 上，与其他设置同一套改动检测）
     private var pendingCastFps: Int? = null
+    private var pendingCastDpi: Int? = null
     private var pendingCastHevc: Boolean? = null
     private var pendingAudioLatencyMultiplier: Int? = null
     private var pendingShowFpsCounter: Boolean? = null
@@ -229,6 +230,7 @@ class SettingsFragment : Fragment() {
         pendingShowNavigationNotifications = settings.showNavigationNotifications
         pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
         pendingCastFps = settings.castFps
+        pendingCastDpi = settings.castDpi
         pendingCastHevc = settings.castHevc
         pendingResolution = settings.resolutionId
         pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
@@ -334,6 +336,7 @@ class SettingsFragment : Fragment() {
         pendingShowNavigationNotifications = settings.showNavigationNotifications
         pendingSyncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
         pendingCastFps = settings.castFps
+        pendingCastDpi = settings.castDpi
         pendingCastHevc = settings.castHevc
         pendingResolution = settings.resolutionId
         pendingPixelAspectRatioE4 = settings.pixelAspectRatioE4
@@ -454,6 +457,7 @@ class SettingsFragment : Fragment() {
 
         // iCAR03 定制项（castFps/castHevc 由 IccoaManager 在 SDK 初始化时读取）
         pendingCastFps?.let { settings.castFps = it }
+        pendingCastDpi?.let { settings.castDpi = it }
         pendingCastHevc?.let { settings.castHevc = it }
         pendingAudioLatencyMultiplier?.let { settings.audioLatencyMultiplier = it }
         pendingShowFpsCounter?.let { settings.showFpsCounter = it }
@@ -571,6 +575,7 @@ class SettingsFragment : Fragment() {
                         pendingEnableRotary != settings.enableRotary ||
                         pendingMediaKeyRouting != settings.mediaKeyRouting ||
                         pendingCastFps != settings.castFps ||
+                        pendingCastDpi != settings.castDpi ||
                         pendingCastHevc != settings.castHevc ||
                         pendingAudioLatencyMultiplier != settings.audioLatencyMultiplier ||
                         pendingShowFpsCounter != settings.showFpsCounter ||
@@ -608,6 +613,7 @@ class SettingsFragment : Fragment() {
                           pendingMusicViaBluetooth != settings.musicViaBluetooth ||
                           // iCAR03：帧率/HEVC 在 SDK 初始化时进 buildConfig，进程重启后才生效
                           pendingCastFps != settings.castFps ||
+                          pendingCastDpi != settings.castDpi ||
                           pendingCastHevc != settings.castHevc ||
                         pendingEnableAudioSink != settings.enableAudioSink ||
                           pendingStaticAudioFocus != settings.staticAudioFocus ||
@@ -1374,6 +1380,25 @@ class SettingsFragment : Fragment() {
         ))
 
         // ---- iCAR03：ICCOA 投屏参数（SDK 初始化时读取，重启应用后生效）----
+        items.add(SettingItem.SettingEntry(
+            stableId = "castDpi",
+            nameResId = R.string.cast_dpi,
+            value = (pendingCastDpi ?: 0).let { if (it == 0) "自动（车机密度）" else "${it}" },
+            searchKeywords = kw(R.string.cast_dpi),
+            onClick = { _ ->
+                    showNumericInputDialog(
+                        title = getString(R.string.cast_dpi),
+                        message = getString(R.string.cast_dpi_description),
+                        initialValue = pendingCastDpi ?: 0,
+                        onConfirm = { newVal ->
+                            pendingCastDpi = if (newVal <= 0) 0 else newVal.coerceIn(110, 640)
+                            checkChanges()
+                            updateSettingsList()
+                        }
+                    )
+                }
+        ))
+
         items.add(SettingItem.SettingEntry(
             stableId = "castFps",
             nameResId = R.string.cast_fps,
