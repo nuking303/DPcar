@@ -2,7 +2,7 @@
 
 **DPCar** 是一个运行在 **Android 车机端** 的手机投屏接收端：把 CarLink（ICCOA CarLink，小米 CarWith / OPPO Car+ / vivo Jovi InCar）、HiCar、CarLife+、CarPlay 等手机原生车联能力接到车机大屏上。手机端不需要额外安装 App，不依赖浏览器，也不要求车机 root。
 
-- 当前版本：**0.1.4**（versionCode 5）
+- 当前版本：**0.1.5**（versionCode 6）
 - 应用 ID：`com.dpcar.app`
 - 最低系统：Android 7.0+（minSdk 16 / targetSdk 36）
 - 架构：arm64-v8a + armeabi-v7a
@@ -42,7 +42,7 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew :app:assembleGithubRelease --no-daemon
 ```
 
-产物：`source/app/build/outputs/apk/github/release/DPcar-0.1.4.apk`。若 `source/app/libs/icar-sdk.dex` 存在，构建脚本会把它注入 `classesN.dex` 并按 `key.properties` 重签。
+产物：`source/app/build/outputs/apk/github/release/DPcar-0.1.5.apk`。若 `source/app/libs/icar-sdk.dex` 存在，构建脚本会把它注入 `classesN.dex` 并按 `key.properties` 重签。
 
 ### 组件与许可说明
 
@@ -73,7 +73,7 @@ keyPassword=<密码>
 
 ## 许可与致谢
 
-- **本项目（DPCar）**：GNU AGPL-3.0，是 **QPlay 0.9**（deku772，<https://github.com/deku772/QPlay>）的修改版（fork of QPlay）。
+- **本项目（DPCar）**：GNU AGPL-3.0，是 **QPlay 0.9.2**（deku772，<https://github.com/deku772/QPlay>）的修改版（fork of QPlay）。
   修改声明见 [NOTICE](NOTICE)，各目录混合许可与第三方组件清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，许可证全文在 `licenses/`。
 - 目录级许可：根目录与 `source/` 为 AGPL-3.0；`third_party/openhc/` 为 GPL-3.0-only（保留其 LICENSE 与 THIRD_PARTY_NOTICES）；
   `source/app/src/main/java/com/shilapi/xcertplay/**` 源自 DiPlay / xcertplay（GPL-3.0，逐文件已加版权/许可/修改头）；

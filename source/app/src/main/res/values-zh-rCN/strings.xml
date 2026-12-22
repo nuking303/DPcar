@@ -1207,4 +1207,6 @@
     <string name="hicar_wired_net_stack_hint">当前走用户态协议栈：不需要 VPN 授权，也不和车机上的代理应用抢，插上线即可连接。</string>
     <string name="about_license_notice">本程序按 GNU AGPL-3.0 发布，不提供任何担保；第三方组件许可见仓库 THIRD_PARTY_NOTICES.md。</string>
     <string name="category_app">应用</string>
+    <string name="device_profile">车型选择</string>
+    <string name="home_profile_hint">可在 设置 → 车型选择 中适配你的车机</string>
 </resources>

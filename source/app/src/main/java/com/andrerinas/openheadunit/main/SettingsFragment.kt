@@ -650,6 +650,33 @@ class SettingsFragment : Fragment() {
         // --- General Settings ---
         items.add(SettingItem.CategoryHeader("general", R.string.category_general))
 
+        // 车型选择（设备 profile）：自动检测 / 通用 / TS7；选中后下次连接或重启生效。
+        items.add(SettingItem.SettingEntry(
+            stableId = "deviceProfile",
+            nameResId = R.string.device_profile,
+            value = com.qplay.app.DeviceProfiles.currentLabel(requireContext()),
+            searchKeywords = kw(R.string.device_profile),
+            onClick = { _ ->
+                val c = requireContext()
+                val ids = mutableListOf(com.qplay.app.DeviceProfiles.AUTO)
+                val labels = mutableListOf("自动检测")
+                com.qplay.app.DeviceProfiles.ALL.forEach { p ->
+                    ids.add(p.id)
+                    labels.add(p.displayName)
+                }
+                val currentIndex = ids.indexOf(com.qplay.app.DeviceProfiles.selectedId(c)).coerceAtLeast(0)
+                MaterialAlertDialogBuilder(c, R.style.DarkAlertDialog)
+                    .setTitle(R.string.device_profile)
+                    .setSingleChoiceItems(labels.toTypedArray(), currentIndex) { dialog, which ->
+                        com.qplay.app.DeviceProfiles.setSelected(c, ids[which])
+                        Toast.makeText(c, "已选择车型：${labels[which]}（下次连接/重启生效）", Toast.LENGTH_LONG).show()
+                        dialog.dismiss()
+                        updateSettingsList()
+                    }
+                    .show()
+            }
+        ))
+
         // Auto-Optimize Wizard
         items.add(SettingItem.SettingEntry(
             stableId = "autoOptimize",
