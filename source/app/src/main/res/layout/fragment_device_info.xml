@@ -16,6 +16,19 @@
         app:navigationIconTint="@color/da_text"
         app:titleTextAppearance="@style/DpToolbarTitle" />
 
+    <!-- 协议分页（2026-12-25 并入 0.9.6）：CarLink / CarPlay / HiCar 各一页。 -->
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/device_info_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        app:tabGravity="fill"
+        app:tabIndicatorColor="@color/da_accent"
+        app:tabMode="fixed"
+        app:tabSelectedTextColor="@color/da_accent"
+        app:tabTextColor="@color/da_muted" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -71,6 +84,15 @@
                 android:layout_height="48dp"
                 android:layout_weight="1"
                 android:text="@string/device_info_refresh" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/scan_device_info"
+                style="@style/DpGhostBtn"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/device_info_qr" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/ble_self_test"
