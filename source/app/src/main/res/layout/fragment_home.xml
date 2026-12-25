@@ -894,6 +894,50 @@
                             </LinearLayout>
 
                             <LinearLayout
+                                android:id="@+id/block_codec"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:gravity="center_vertical"
+                                android:minHeight="34dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="@string/cast_codec_quick"
+                                    android:textColor="@color/da_text"
+                                    android:textSize="13.5sp" />
+
+                                <com.google.android.material.button.MaterialButtonToggleGroup
+                                    android:id="@+id/cast_codec_tabs"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_seg"
+                                    android:padding="3dp"
+                                    app:checkedButton="@id/cast_codec_h265"
+                                    app:selectionRequired="true"
+                                    app:singleSelection="true">
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/cast_codec_h264"
+                                        style="@style/DpSegButton"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="32dp"
+                                        android:text="@string/cast_codec_h264" />
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/cast_codec_h265"
+                                        style="@style/DpSegButton"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="32dp"
+                                        android:text="@string/cast_codec_h265" />
+                                </com.google.android.material.button.MaterialButtonToggleGroup>
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:id="@+id/block_cast_dpi"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
